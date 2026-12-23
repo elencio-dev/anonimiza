@@ -52,12 +52,15 @@ var reMarker = regexp.MustCompile(`\[[A-Z]+_[0-9A-F]+\]`)
 func formatMarker(kind, code string) string { return "[" + kind + "_" + code + "]" }
 
 // reAlteredMarker accepts the changes AI models usually make: lower case, a
-// space instead of "_" and Markdown backslashes.
-var reAlteredMarker = regexp.MustCompile(`\\?\[ ?([A-Za-z]{2,12})(?:\\?_|[ \-])([0-9A-Fa-f]{1,16}) ?\\?\]`)
+// space instead of "_", Markdown backslashes and missing brackets. Without
+// brackets, the rest must be exact, so as not to match ordinary words.
+var reAlteredMarker = regexp.MustCompile(`\\?\[ ?([A-Za-z]{2,12})(?:\\?_|[ \-])([0-9A-Fa-f]{1,16}) ?\\?\]` +
+	`|\b([A-Z]{2,12})\\?_([0-9A-F]{1,16})\b`)
 
 // repairMarker undoes the changes in a marker matched by reAlteredMarker.
 func repairMarker(match []string) string {
-	return formatMarker(strings.ToUpper(match[1]), strings.ToUpper(match[2]))
+	// Only one of the alternatives in reAlteredMarker has text.
+	return formatMarker(strings.ToUpper(match[1]+match[3]), strings.ToUpper(match[2]+match[4]))
 }
 
 // Session keeps, in memory only, the relation between markers and values. Use
@@ -227,7 +230,7 @@ func (s *Session) Restore(text string) string {
 }
 
 // RestoreResponse is like Restore, but also recognizes slightly altered markers,
-// such as [cpf 1] and \[CPF\_1\]. Use it on text written by an AI.
+// such as [cpf 1], \[CPF\_1\] and CPF_1. Use it on text written by an AI.
 func (s *Session) RestoreResponse(text string) string {
 	return reAlteredMarker.ReplaceAllStringFunc(text, func(m string) string {
 		marker := repairMarker(reAlteredMarker.FindStringSubmatch(m))

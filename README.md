@@ -96,7 +96,8 @@ client := &http.Client{Transport: &protect.Transport{
 - **Authorization:** the `Authorize` field decides which responses may be restored.
 - **Requests that cannot be examined are not sent:** uploads, compressed bodies, invalid JSON and text not in UTF-8 return `ErrNotInspectable`.
 - **Context in JSON:** field names help detection, as in `"nome": "Zuleica"`, and JSON inside strings is examined too.
-- **Altered markers:** variations such as `[cpf 1]` and `[CPF\_1]` are also restored. Outside the layer, use `RestoreResponse`.
+- **Altered markers:** variations such as `[cpf 1]`, `[CPF\_1]` and `CPF_1`, without brackets, are also restored. Outside the layer, use `RestoreResponse`.
+- **Tools:** asking the AI to copy markers exactly, with brackets, helps. Before running a tool, check that its arguments are valid: the AI may still alter a marker beyond recognition.
 
 What the layer does **not** do:
 

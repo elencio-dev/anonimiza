@@ -94,7 +94,8 @@ client := &http.Client{Transport: &protect.Transport{
 - **Autorização:** o campo `Authorize` decide quais respostas podem ser revertidas.
 - **Pedidos que não podem ser examinados não saem:** uploads, corpos comprimidos, JSON inválido e textos que não estão em UTF-8 devolvem `ErrNotInspectable`.
 - **Contexto no JSON:** o nome de cada campo ajuda a detecção, como em `"nome": "Zuleica"`, e JSON dentro de textos também é examinado.
-- **Marcadores alterados:** variações como `[cpf 1]` e `[CPF\_1]` também são revertidas. Fora da camada, use `RestoreResponse`.
+- **Marcadores alterados:** variações como `[cpf 1]`, `[CPF\_1]` e `CPF_1`, sem colchetes, também são revertidas. Fora da camada, use `RestoreResponse`.
+- **Ferramentas:** ajuda pedir que a IA copie os marcadores exatamente, com os colchetes. Antes de executar uma ferramenta, confira se os argumentos são válidos: a IA ainda pode alterar um marcador a ponto de não ser reconhecido.
 
 O que a camada **não** faz:
 

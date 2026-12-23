@@ -318,3 +318,13 @@ func TestCompressedResponseIsRestored(t *testing.T) {
 		t.Errorf("application got %q", b)
 	}
 }
+
+func TestToolArgumentsWithoutBrackets(t *testing.T) {
+	s := newService(t, "application/json", func(string) string {
+		return `{"tool_calls":[{"function":{"arguments":"{\"cpf\":\"CPF_1\"}"}}]}`
+	})
+	got, err := send(t, &protect.Transport{}, context.Background(), s.URL, "application/json", `{"content":"529.982.247-25"}`)
+	if want := `{"tool_calls":[{"function":{"arguments":"{\"cpf\":\"529.982.247-25\"}"}}]}`; err != nil || got != want {
+		t.Errorf("got %q, error %v, want %q", got, err, want)
+	}
+}
