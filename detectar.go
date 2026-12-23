@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 type achado struct {
@@ -12,11 +13,16 @@ type achado struct {
 }
 
 type detector struct {
-	tipo Tipo
+	tipo       Tipo
+	contextual bool // só vale nas sessões com ComContexto
 	// exige lista caracteres dos quais ao menos um aparece em todo candidato.
-	// Sem nenhum deles no texto, a busca é dispensada.
+	// Sem nenhum deles no texto, a busca é dispensada. Vazio não dispensa.
 	exige string
-	re    *regexp.Regexp
+	// re acha os candidatos. Se tiver um grupo, só ele é o dado, e o que vem
+	// antes é o gatilho.
+	re *regexp.Regexp
+	// recorta devolve o tamanho da parte aproveitável do candidato. É opcional.
+	recorta func(candidato string) int
 	// aceita decide se o candidato texto[i:f] é mesmo um dado pessoal.
 	aceita func(texto string, i, f int) bool
 }
@@ -28,28 +34,39 @@ const sep = `[ .\-\x{00A0}\x{2011}\x{2013}]`
 const digitos = "0123456789"
 
 // A ordem define a prioridade quando dois padrões disputam o mesmo trecho.
-var detectores = []detector{
-	{Email, "@", regexp.MustCompile(`[\p{L}\p{N}._%+\-]+@(?:[\p{L}\p{N}][\p{L}\p{N}\-]*\.)+\p{L}{2,}`),
-		func(string, int, int) bool { return true }},
-	{Pix, "-", regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}`),
-		isoladoE(alfanumerico, qualquer)},
-	{CNPJ, digitos, regexp.MustCompile(`[0-9]{2}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[/ ]?[0-9]{4}` + sep + `?[0-9]{2}`),
-		isoladoE(digito, aceitaCNPJ)},
-	{CNPJ, digitos, regexp.MustCompile(`[0-9A-Za-z]{2}\.?[0-9A-Za-z]{3}\.?[0-9A-Za-z]{3}/?[0-9A-Za-z]{4}-?[0-9]{2}`),
-		isoladoE(alfanumerico, aceitaCNPJ)},
-	{CPF, digitos, regexp.MustCompile(`[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{2}`),
-		isoladoE(digito, aceitaCPF)},
-	{Telefone, digitos, regexp.MustCompile(`(?:\+?55` + sep + `?)?(?:\(0?[0-9]{2}\)|0?[0-9]{2})` + sep + `?(?:9` + sep + `?[0-9]{4}|[2-5][0-9]{3})` + sep + `?[0-9]{4}`),
-		aceitaTelefone},
+var detectores = append([]detector{
+	{tipo: Email, exige: "@",
+		re:     regexp.MustCompile(`[\p{L}\p{N}._%+\-]+@(?:[\p{L}\p{N}][\p{L}\p{N}\-]*\.)+\p{L}{2,}`),
+		aceita: func(string, int, int) bool { return true }},
+	{tipo: Pix, exige: "-",
+		re:     regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}`),
+		aceita: isoladoE(alfanumerico, qualquer)},
+	detectorCartao, // antes do telefone, que caberia em parte do número
+	{tipo: CNPJ, exige: digitos,
+		re:     regexp.MustCompile(`[0-9]{2}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[/ ]?[0-9]{4}` + sep + `?[0-9]{2}`),
+		aceita: isoladoE(digito, aceitaCNPJ)},
+	{tipo: CNPJ, exige: digitos,
+		re:     regexp.MustCompile(`[0-9A-Za-z]{2}\.?[0-9A-Za-z]{3}\.?[0-9A-Za-z]{3}/?[0-9A-Za-z]{4}-?[0-9]{2}`),
+		aceita: isoladoE(alfanumerico, aceitaCNPJ)},
+	{tipo: CPF, exige: digitos,
+		re:     regexp.MustCompile(`[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{2}`),
+		aceita: isoladoE(digito, aceitaCPF)},
+	{tipo: Telefone, exige: digitos,
+		re:     regexp.MustCompile(`(?:\+?55` + sep + `?)?(?:\(0?[0-9]{2}\)|0?[0-9]{2})` + sep + `?(?:9` + sep + `?[0-9]{4}|[2-5][0-9]{3})` + sep + `?[0-9]{4}`),
+		aceita: aceitaTelefone},
 	// Celular sem DDD: só com hífen, para não confundir com outros números.
-	{Telefone, digitos, regexp.MustCompile(`9[0-9]{4}[\-\x{2011}\x{2013}][0-9]{4}`),
-		isoladoE(digito, qualquer)},
-}
+	{tipo: Telefone, exige: digitos,
+		re:     regexp.MustCompile(`9[0-9]{4}[\-\x{2011}\x{2013}][0-9]{4}`),
+		aceita: isoladoE(digito, qualquer)},
+}, detectoresDeContexto...)
 
-func detectar(texto string, ignorados map[Tipo]bool) []achado {
+func detectar(texto string, ignorados map[Tipo]bool, contexto bool) []achado {
 	var aceitos []achado
 	for _, d := range detectores {
-		if ignorados[d.tipo] || !strings.ContainsAny(texto, d.exige) {
+		if ignorados[d.tipo] || d.contextual && !contexto {
+			continue
+		}
+		if d.exige != "" && !strings.ContainsAny(texto, d.exige) {
 			continue
 		}
 		// Busca só nos trechos livres entre os achados de maior prioridade.
@@ -70,13 +87,21 @@ func detectar(texto string, ignorados map[Tipo]bool) []achado {
 // procurar acrescenta a novos os achados de texto[pos:limite].
 func (d detector) procurar(novos []achado, texto string, pos, limite int) []achado {
 	for pos < limite {
-		m := d.re.FindStringIndex(texto[pos:limite])
+		m := d.re.FindStringSubmatchIndex(texto[pos:limite])
 		if m == nil {
 			break
 		}
-		i, f := pos+m[0], pos+m[1]
-		if !d.aceita(texto, i, f) {
-			pos = i + 1 // todo candidato recusável começa com um byte ASCII
+		inicio, i, f := pos+m[0], pos+m[0], pos+m[1]
+		if len(m) > 2 {
+			i, f = pos+m[2], pos+m[3]
+		}
+		if d.recorta != nil {
+			f = i + d.recorta(texto[i:f])
+		}
+		gatilhoColado := inicio < i && inicio > 0 && alfanumerico(texto[inicio-1])
+		if f == i || gatilhoColado || !d.aceita(texto, i, f) {
+			_, n := utf8.DecodeRuneInString(texto[inicio:])
+			pos = inicio + n
 			continue
 		}
 		novos = append(novos, achado{d.tipo, i, f})

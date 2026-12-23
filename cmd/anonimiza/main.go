@@ -17,6 +17,8 @@ const uso = `uso: anonimiza [opções] [arquivo]
 
 Sem arquivo, lê a entrada padrão.
 
+  -contexto     detecta também nomes, cidades, endereços, CEP, RG, nascimento
+                e cartões, com mais chance de erro
   -pseudonimos  usa marcadores iguais entre execuções, calculados com a chave
                 da variável de ambiente ANONIMIZA_CHAVE (32 bytes ou mais)
 `
@@ -40,6 +42,7 @@ func executar(args []string, entrada io.Reader, saida, erros io.Writer) int {
 
 	opcoes := flag.NewFlagSet("anonimiza", flag.ContinueOnError)
 	opcoes.SetOutput(io.Discard)
+	contexto := opcoes.Bool("contexto", false, "")
 	pseudonimos := opcoes.Bool("pseudonimos", false, "")
 	if err := opcoes.Parse(args); errors.Is(err, flag.ErrHelp) {
 		fmt.Fprint(saida, uso)
@@ -52,6 +55,9 @@ func executar(args []string, entrada io.Reader, saida, erros io.Writer) int {
 	}
 
 	var config []anonimiza.Opcao
+	if *contexto {
+		config = append(config, anonimiza.ComContexto())
+	}
 	if *pseudonimos {
 		chave, err := anonimiza.NovaChave([]byte(os.Getenv("ANONIMIZA_CHAVE")))
 		if err != nil {

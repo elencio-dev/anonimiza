@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Cada tipo tem casos positivos e negativos
-- [ ] Cartão exige dígito verificador válido
+- [x] Cada tipo tem casos positivos e negativos
+- [x] Cartão exige dígito verificador válido

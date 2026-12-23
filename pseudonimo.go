@@ -64,14 +64,14 @@ func (c Chave) pseudonimo(t Tipo, valor string) string {
 // normalizar iguala as grafias de um mesmo dado.
 func normalizar(t Tipo, valor string) string {
 	switch t {
-	case CPF:
+	case CPF, CEP, Cartao:
 		return somente(valor, digito)
-	case CNPJ:
+	case CNPJ, RG:
 		return strings.ToUpper(somente(valor, alfanumericoASCII))
 	case Telefone:
 		numero, _ := semPrefixos(somente(valor, digito))
 		return numero
 	default:
-		return strings.ToLower(valor)
+		return strings.ToLower(strings.Join(strings.Fields(valor), " "))
 	}
 }

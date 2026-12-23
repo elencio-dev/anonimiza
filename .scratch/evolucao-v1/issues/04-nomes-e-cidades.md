@@ -4,8 +4,8 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O exemplo da proposta produz [NOME_1] e [CIDADE_1]
-- [ ] Sem a opção, nada muda
-- [ ] Precisão, recall e F1 são medidos
+- [x] O exemplo da proposta produz [NOME_1] e [CIDADE_1]
+- [x] Sem a opção, nada muda
+- [x] Precisão, recall e F1 são medidos

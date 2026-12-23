@@ -5,7 +5,12 @@
 //	// seguro == "CPF [CPF_1]"
 //	original := sessao.Reverter(seguro)
 //
-// A detecção usa padrões e dígitos verificadores. Ela reduz o risco de
+// Por padrão, a detecção usa formatos e dígitos verificadores. ComContexto
+// procura também nomes e endereços, e ComChave troca os marcadores numerados por
+// pseudônimos iguais entre sessões. O pacote protecao aplica tudo isso a um
+// cliente HTTP.
+//
+// A detecção reduz o risco de
 // vazamento, mas não garante a remoção de todos os dados pessoais.
 package anonimiza
 
@@ -27,6 +32,15 @@ const (
 	// Pix é a chave Pix aleatória (UUID v4). As demais chaves Pix são
 	// detectadas como CPF, CNPJ, Email ou Telefone.
 	Pix Tipo = "PIX"
+
+	// Os tipos abaixo só são detectados com ComContexto.
+	Nome       Tipo = "NOME"
+	Cidade     Tipo = "CIDADE"
+	Endereco   Tipo = "ENDERECO"
+	CEP        Tipo = "CEP"
+	RG         Tipo = "RG"
+	Nascimento Tipo = "NASCIMENTO"
+	Cartao     Tipo = "CARTAO"
 )
 
 // Marcadores têm a forma [TIPO_N], em que TIPO usa apenas letras de A a Z e N é
@@ -43,6 +57,7 @@ var reMarcador = regexp.MustCompile(`\[[A-Z]+_[0-9A-F]+\]`)
 type Sessao struct {
 	mu          sync.RWMutex
 	ignorados   map[Tipo]bool
+	contexto    bool
 	chave       Chave // vazia nas sessões com marcadores numerados
 	semReversao bool
 	// guardados é uma função porque fmt não chama Format em cópias nem em campos
@@ -105,9 +120,9 @@ func Anonimizar(texto string, opcoes ...Opcao) (string, *Sessao) {
 
 // Anonimizar troca os dados detectados por marcadores como [CPF_1].
 func (s *Sessao) Anonimizar(texto string) string {
-	// ignorados não muda depois de NovaSessao, então a detecção, que é a parte
+	// As opções não mudam depois de NovaSessao, então a detecção, que é a parte
 	// demorada, dispensa a trava.
-	achados := detectar(texto, s.ignorados)
+	achados := detectar(texto, s.ignorados, s.contexto)
 	if len(achados) == 0 {
 		return texto
 	}
@@ -181,6 +196,23 @@ func (s *Sessao) Reverter(texto string) string {
 	v := s.guardados()
 	return reMarcador.ReplaceAllStringFunc(texto, func(m string) string {
 		if valor := v.porMarcador[m]; valor != "" {
+			return valor
+		}
+		return m
+	})
+}
+
+// reMarcadorAlterado aceita as mudanças que modelos de IA costumam fazer:
+// minúsculas, espaço no lugar de "_" e barras de Markdown.
+var reMarcadorAlterado = regexp.MustCompile(`\\?\[ ?([A-Za-z]{2,12})(?:\\?_|[ \-])([0-9A-Fa-f]{1,16}) ?\\?\]`)
+
+// ReverterResposta é como Reverter, mas também reconhece marcadores levemente
+// alterados, como [cpf 1] e \[CPF\_1\]. Use em textos escritos por uma IA.
+func (s *Sessao) ReverterResposta(texto string) string {
+	return reMarcadorAlterado.ReplaceAllStringFunc(texto, func(m string) string {
+		p := reMarcadorAlterado.FindStringSubmatch(m)
+		original := "[" + strings.ToUpper(p[1]+"_"+p[2]) + "]"
+		if valor := s.Reverter(original); valor != original {
 			return valor
 		}
 		return m

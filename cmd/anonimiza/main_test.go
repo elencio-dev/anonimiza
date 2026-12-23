@@ -122,3 +122,10 @@ func TestPseudonimosSemChaveValida(t *testing.T) {
 		}
 	}
 }
+
+func TestContexto(t *testing.T) {
+	codigo, saida, _ := rodar(strings.NewReader("cliente João"), "-contexto")
+	if codigo != 0 || saida != "cliente [NOME_1]" {
+		t.Errorf("código %d, saída %q", codigo, saida)
+	}
+}
