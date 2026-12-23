@@ -211,7 +211,7 @@ func TestHistoryKeptByTheServiceIsRefused(t *testing.T) {
 	defer service.Close()
 	address, logs := start(t, "-to", service.URL)
 	for _, body := range []string{
-		`{"input":"ana@x.com","previous_response_id":"r-secret"}`, `{"input":"a","conversation":"r-secret"}`, `{"input":"a","conversation":{"id":"r-secret"}}`,
+		`{"input":"ana@x.com","previous_response_id":"r-secret"}`, `{"input":"a","conversation":"r-secret"}`, `{"input":"a","conversation":{"id":"r-secret"}}`, `{"conversation":1e999,"previous_response_id":"r-secret"}`,
 	} {
 		resp, err := http.Post(address, "application/json", strings.NewReader(body))
 		if err != nil {
@@ -230,7 +230,7 @@ func TestHistoryKeptByTheServiceIsRefused(t *testing.T) {
 		t.Errorf("logs %q", l)
 	}
 	for _, body := range []string{
-		`{"input":"a"}`, `{"previous_response_id":null}`, `{"conversation":""}`, `{"conversation":{}}`, `{"input":"previous_response_id"}`, `[1]`,
+		`{"input":"a"}`, `{"previous_response_id":null}`, `{"conversation":""}`, `{"conversation":{}}`, `{"conversation":[]}`, `{"conversation":false}`, `{"conversation":[{"role":"user","content":"oi"}]}`, `{"input":"previous_response_id"}`, `[1]`,
 	} {
 		if send(t, address, body); received.Swap(0) != 1 {
 			t.Errorf("%s: not sent", body)

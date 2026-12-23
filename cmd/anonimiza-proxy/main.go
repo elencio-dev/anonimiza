@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -224,12 +225,21 @@ func (withoutHistory) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func usesHistory(body []byte) bool {
 	var request struct {
-		Previous     any `json:"previous_response_id"`
-		Conversation any `json:"conversation"`
+		Previous     json.RawMessage `json:"previous_response_id"`
+		Conversation json.RawMessage `json:"conversation"`
 	}
-	filled := func(v any) bool {
-		object, ok := v.(map[string]any)
-		return v != nil && v != "" && !(ok && len(object) == 0)
+	// An identifier is a text, a number or an object with it. A list has the messages.
+	filled := func(v json.RawMessage) bool {
+		if len(v) == 0 {
+			return false
+		}
+		switch v[0] {
+		case '"', '{':
+			return len(bytes.TrimSpace(v[1:len(v)-1])) > 0
+		case 'n', 't', 'f', '[':
+			return false
+		}
+		return true
 	}
 	return json.Unmarshal(body, &request) == nil && (filled(request.Previous) || filled(request.Conversation))
 }

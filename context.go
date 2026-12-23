@@ -155,7 +155,7 @@ var reHighway = regexp.MustCompile(`^(?i:rodovia|estrada) [A-Z]{2}\b`)
 
 // notFirstNames only rejects a candidate in the first position, since these are
 // also surnames, as in "Ana Novo".
-var notFirstNames = set(`final novo nova vip premium técnico administrador admin legal financeiro`)
+var notFirstNames = set(`final novo nova vip premium tecnico administrador admin legal financeiro`)
 
 func set(words string) map[string]bool {
 	c := map[string]bool{}
@@ -172,9 +172,10 @@ var reWord = regexp.MustCompile(word)
 func endOfName(s string) int {
 	end := 0
 	for _, m := range reWord.FindAllStringIndex(s, -1) {
-		p := strings.TrimSuffix(strings.ToLower(s[m[0]:m[1]]), ".")
-		plain := withoutAccents.Replace(p)
-		if notInNames[plain] || afterNames(plain) || end == 0 && (notFirstNames[p] || p == "de" || p == "da" || p == "do") {
+		// With its period, an initial is not a word: "a." in "Paulo A. Souza".
+		p := withoutAccents.Replace(strings.ToLower(s[m[0]:m[1]]))
+		// "Fumaça" is in the list because of "Maria Fumaça", but is part of "Morro da Fumaça".
+		if notInNames[p] && p != "fumaca" || afterNames(p) || end == 0 && (notFirstNames[p] || p == "de" || p == "da" || p == "do") {
 			break
 		}
 		end = m[1]
