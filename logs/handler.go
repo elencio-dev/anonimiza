@@ -4,7 +4,6 @@ package logs
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 
@@ -73,12 +72,15 @@ func anonymize(s *anonimiza.Session, a slog.Attr) slog.Attr {
 	case slog.KindBool, slog.KindDuration, slog.KindFloat64, slog.KindTime:
 		return slog.Attr{Key: a.Key, Value: v}
 	}
-	text := v.String()
+	var text string
 	if err, ok := v.Any().(error); ok {
-		text, v = err.Error(), slog.StringValue(err.Error())
+		text = errorText(err)
+		v = slog.StringValue(text)
 	} else if v.Kind() == slog.KindAny {
 		// With the names of the fields, which give context to detection.
-		text = fmt.Sprintf("%+v", v.Any())
+		text = describe(v.Any())
+	} else {
+		text = v.String()
 	}
 	// The key also gives context, as in "cpf: 52998224725".
 	prefix := a.Key + ": "

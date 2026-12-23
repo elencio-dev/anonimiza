@@ -8,7 +8,7 @@ slog.Info("payment refused", "customer", "ana@x.com.br")
 // "msg":"payment refused","customer":"[EMAIL_1]"
 ```
 
-Messages and attributes are examined; the names of attributes are not. The original values are not kept.
+Messages and attributes are examined; the names of attributes are not. Bytes, as in `[]byte` and `json.RawMessage`, are examined and written as text, or as their size if they are not UTF-8: do not log secrets in them. Lists of `rune` or `uint16` are still written as numbers. The original values are not kept.
 
 Markers only tell apart the data in the same record. To follow the same person across the log, use a [key](pseudonyms.md):
 
