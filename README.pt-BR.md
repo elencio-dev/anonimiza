@@ -1,6 +1,6 @@
 # anonimiza
 
-[English](README.md) · **Português**
+[English](README.md) · **Português** · [Teste no navegador](https://elencio-dev.github.io/anonimiza/pt-BR/)
 
 Troca dados pessoais brasileiros por marcadores antes que o texto vá para uma IA, um log ou outro sistema. Funciona offline, sem dependências, e permite reverter.
 

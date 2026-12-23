@@ -4,6 +4,7 @@ Go library without external dependencies. Code, tests and main documentation are
 Sample texts, detection vocabulary and marker names are in Portuguese, the language of the texts it protects.
 
 When changing `README.md`, `GLOSSARY.md` or `docs/adr/`, update the Portuguese version too: `README.pt-BR.md` and `docs/pt-BR/`.
+The website in `site/public/` also has both languages: `index.html` and `pt-BR/index.html`.
 
 Full check: `go vet ./... && go test -race ./...`
 

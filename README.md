@@ -1,6 +1,6 @@
 # anonimiza
 
-**English** · [Português](README.pt-BR.md)
+**English** · [Português](README.pt-BR.md) · [Try it in the browser](https://elencio-dev.github.io/anonimiza/)
 
 Replaces Brazilian personal data with markers before text goes to an AI, a log or another system. Works offline, has no dependencies, and can be reversed.
 
