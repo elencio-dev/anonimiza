@@ -49,7 +49,7 @@ func OpenAIStream(event map[string]any) (fragments []protect.Fragment, ended []s
 			fragments = add(fragments, fmt.Sprintf("%s/tool/%v", id, call["index"]), child(call, "function"), "arguments", true)
 		}
 		fragments = add(fragments, id+"/function", child(delta, "function_call"), "arguments", true)
-		if choice["finish_reason"] != nil {
+		if reason, _ := choice["finish_reason"].(string); reason != "" { // some servers send "" in every event
 			ended = append(ended, id+"/*")
 		}
 	}
@@ -115,7 +115,7 @@ func GeminiStream(event map[string]any) (fragments []protect.Fragment, ended []s
 				fragments = add(fragments, id, part, "text", false)
 			}
 		}
-		if candidate["finishReason"] != nil {
+		if reason, _ := candidate["finishReason"].(string); reason != "" {
 			ended = append(ended, id+"/*")
 		}
 	}
