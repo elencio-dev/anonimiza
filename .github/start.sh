@@ -19,7 +19,8 @@ arm64 | aarch64) arch=arm64 ;;
 esac
 name=anonimiza_${version#v}_${os}_${arch}
 if [ "$os" = windows ]; then
-	unzip -q "$packages/$name.zip" -d "$work"
+	# The tar of Windows reads zip files; the one of Git does not, and there is no unzip.
+	"$SYSTEMROOT/System32/tar.exe" -C "$work" -xf "$packages/$name.zip"
 else
 	tar -C "$work" -xzf "$packages/$name.tar.gz"
 fi
