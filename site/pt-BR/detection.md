@@ -24,7 +24,7 @@ Com `anonimiza.WithContextDetection()`, também procura:
 | `PIS` | `PIS` | 11 dígitos depois de "PIS", "PASEP", "NIS" ou "NIT" |
 | `CNH` | `CNH` | 11 dígitos depois de "CNH", "habilitação" ou "carteira de motorista" |
 | `VoterID` | `TITULO` | 12 dígitos depois de "título de eleitor" |
-| `Plate` | `PLACA` | Formatos antigo e Mercosul, depois de "placa" |
+| `Plate` | `PLACA` | Formatos antigo e Mercosul, depois de "placa", "placa do carro" e parecidos |
 | `Account` | `CONTA` | Agência ou conta bancária, depois de "agência", "conta" e parecidos |
 | `Passport` | `PASSAPORTE` | Duas letras e seis dígitos, depois de "passaporte" |
 

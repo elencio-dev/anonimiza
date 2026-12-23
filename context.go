@@ -71,7 +71,7 @@ var announcedDetectors = []detector{
 	announcedBy(PIS, `(?:pis|pasep|nis|nit)(?:/(?:pis|pasep|nis|nit))?`, `[0-9]{3}\.?[0-9]{5}\.?[0-9]{2}-?[0-9]`),
 	announcedBy(CNH, `(?:cnh|habilitação|habilitacao|carteira de motorista)`, `[0-9]{11}`),
 	announcedBy(VoterID, `(?:título|titulo)(?: de eleitor| eleitoral)`, `[0-9]{4}[ .]?[0-9]{4}[ .]?[0-9]{4}`),
-	announcedBy(Plate, `placas?`, `(?i:[a-z]{3})[\- ]?[0-9][0-9A-Ja-j][0-9]{2}`),
+	announcedBy(Plate, `placas?(?: d[oae] (?:meu |minha |seu |sua )?(?:carro|ve[íi]culo|autom[óo]vel|moto|motocicleta|caminh[ãa]o|caminhonete|van|[ôo]nibus|cliente)){0,2}(?: [ée])?`, `(?i:[a-z]{3})[\- ]?[0-9][0-9A-Ja-j][0-9]{2}`),
 	announcedBy(Account, `(?:agência|agencia|ag\.?|conta(?:[ \-]corrente|[ \-]poupança)?|c/c|cc|poupança)`,
 		`[0-9]{1,3}(?:\.[0-9]{3}){1,3}-[0-9Xx]|[0-9]{1,12}-[0-9Xx]|[0-9]{4,12}`),
 	announcedBy(Passport, `passaporte`, `(?i:[a-z]{2})[0-9]{6}`),

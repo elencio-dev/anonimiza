@@ -63,6 +63,8 @@ func TestWithContextDetection(t *testing.T) {
 		{"driver's license", "CNH nº 02650306461", "CNH nº [CNH_1]"},
 		{"voter id", "título de eleitor: 1234 5678 0140", "título de eleitor: [TITULO_1]"},
 		{"plates", "placa ABC1D23 e placa: KLM-4821", "placa [PLACA_1] e placa: [PLACA_2]"},
+		{"plate of a vehicle", "Placa do carro: ABC1D23. A placa da moto do cliente é KLM-4821", "Placa do carro: [PLACA_1]. A placa da moto do cliente é [PLACA_2]"},
+		{"plate that is not of a vehicle", "placa de som USB2023", "placa de som USB2023"},
 		{"bank account", "agência 1234-5, conta 98765-4", "agência [CONTA_1], conta [CONTA_2]"},
 		{"passport", "passaporte nº FZ123456", "passaporte nº [PASSAPORTE_1]"},
 
