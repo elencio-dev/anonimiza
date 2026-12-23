@@ -1,5 +1,7 @@
 More data detected, streaming answers, and a proxy for programs that are not in Go. Markers and pseudonyms already recorded do not change.
 
+In 82 made-up informal conversations that were not used to tune it, context detection now fully replaces 83.6% of the data, with a precision of 95.8%. [How this was measured](https://elencio-dev.github.io/anonimiza/accuracy/).
+
 **New**
 - Kinds that depend on context: PIS, CNH, voter ID, plate, bank account and passport.
 - `WithPattern`, for your own data; `Redact`, for data that must not come back; `Detect`, to see without replacing.

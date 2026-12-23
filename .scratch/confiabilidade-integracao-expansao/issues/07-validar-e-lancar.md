@@ -9,4 +9,8 @@
 - [ ] Medir com textos reais
 - [ ] Testar com a chave de um provedor comercial
 - [ ] Abrir os executáveis no Windows e no macOS
-- [ ] Criar a tag com as notas de release-notes.md
+- [x] Criar a tag com as notas de release-notes.md
+
+## Comments
+
+Em 23/12/2026, a v0.7.0 foi lançada a pedido do dono do projeto, antes dos três testes acima. Eles continuam pendentes.

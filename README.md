@@ -21,8 +21,6 @@ go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # command line 
 
 Without Go, download the command line tool from the [releases page](https://github.com/elencio-dev/anonimiza/releases): versions after v0.5.2 include it for Linux, macOS and Windows.
 
-What is new after v0.6.0 has not been released yet. To try it, use `@main` in place of `@latest`.
-
 ## What it does
 
 - **Detects** CPF, CNPJ, e-mail, phone and random Pix keys. [Optionally](https://elencio-dev.github.io/anonimiza/detection/), also names, cities, addresses, CEP, RG, birth dates, cards and other documents, or your own patterns.

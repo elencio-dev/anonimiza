@@ -21,8 +21,6 @@ go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # comando de te
 
 Sem o Go, baixe o comando de terminal na [página de releases](https://github.com/elencio-dev/anonimiza/releases): as versões após a v0.5.2 o incluem para Linux, macOS e Windows.
 
-O que é novo depois da v0.6.0 ainda não foi lançado. Para experimentar, use `@main` no lugar de `@latest`.
-
 ## O que ela faz
 
 - **Detecta** CPF, CNPJ, e-mail, telefone e chave Pix aleatória. [Opcionalmente](https://elencio-dev.github.io/anonimiza/pt-BR/detection/), também nome, cidade, endereço, CEP, RG, data de nascimento, cartão e outros documentos, ou os seus próprios padrões.
