@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -117,7 +119,7 @@ func TestServiceThatDoesNotAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 502 || logs.String() != "" {
+	if resp.StatusCode != 502 || logs.String() != notLookedFor {
 		t.Errorf("%d, logs %q", resp.StatusCode, logs)
 	}
 }
@@ -136,5 +138,88 @@ func TestIncorrectUsage(t *testing.T) {
 	}
 	if code := run(context.Background(), []string{"-to", "http://x", "-listen", "256.0.0.1:1"}, io.Discard, io.Discard); code != 1 {
 		t.Errorf("invalid address: exit code %d", code)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	var out bytes.Buffer
+	if code := run(context.Background(), []string{"-version"}, &out, io.Discard); code != 0 || !strings.HasPrefix(out.String(), "anonimiza-proxy ") {
+		t.Errorf("code %d, output %q", code, out.String())
+	}
+}
+
+func TestWhatWasNotLookedFor(t *testing.T) {
+	if _, logs := start(t, "-to", "http://127.0.0.1:1", "-context"); strings.Contains(logs.String(), notLookedFor) {
+		t.Errorf("with context, logs %q", logs)
+	}
+}
+
+// historyService keeps the last input, as services with previous_response_id do, and
+// answers with it.
+func historyService(t *testing.T) *httptest.Server {
+	var kept string
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct{ Input string }
+		json.NewDecoder(r.Body).Decode(&request)
+		answer, _ := json.Marshal(kept + request.Input)
+		kept = request.Input
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"output":[{"type":"message","content":[{"type":"output_text","text":%s}]}]}`, answer)
+	}))
+	t.Cleanup(service.Close)
+	return service
+}
+
+func send(t *testing.T, address, body string) string {
+	t.Helper()
+	resp, err := http.Post(address+"/v1/responses", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return string(b)
+}
+
+func TestPseudonymsDoNotMixPeople(t *testing.T) {
+	t.Setenv("ANONIMIZA_KEY", strings.Repeat("k", 32))
+	address, logs := start(t, "-to", historyService(t).URL, "-pseudonyms")
+	if a := send(t, address, `{"input":"CPF 529.982.247-25;"}`); !strings.Contains(a, "529.982.247-25") {
+		t.Errorf("not restored in the same request: %s", a)
+	}
+	b := send(t, address, `{"previous_response_id":"r1","input":"CPF 111.444.777-35;"}`)
+	if strings.Count(b, "111.444.777-35") != 1 || !strings.Contains(b, "[CPF_") {
+		t.Errorf("answer with the data of someone else: %s", b)
+	}
+	if strings.Contains(logs.String(), "conversation") {
+		t.Errorf("warning with pseudonyms: %s", logs)
+	}
+}
+
+func TestPseudonymsWithoutValidKey(t *testing.T) {
+	for _, key := range []string{"", "too-short"} {
+		t.Setenv("ANONIMIZA_KEY", key)
+		var errOutput bytes.Buffer
+		code := run(context.Background(), []string{"-to", "http://x", "-listen", "127.0.0.1:0", "-pseudonyms"}, io.Discard, &errOutput)
+		if code != 1 || !strings.Contains(errOutput.String(), "ANONIMIZA_KEY") || key != "" && strings.Contains(errOutput.String(), key) {
+			t.Errorf("code %d, errors %q", code, errOutput.String())
+		}
+	}
+}
+
+func TestWarningAboutHistoryKeptByTheService(t *testing.T) {
+	address, logs := start(t, "-to", historyService(t).URL, "-quiet")
+	for _, body := range []string{`{"input":"a"}`, `{"input":"a","previous_response_id":null}`, `{"input":"a","conversation":""}`, `{"input":"a","conversation":{}}`, `{"input":"previous_response_id"}`} {
+		if send(t, address, body); strings.Contains(logs.String(), "conversation") {
+			t.Fatalf("%s: warning: %s", body, logs)
+		}
+	}
+	for _, body := range []string{`{"input":"ana@x.com","previous_response_id":"r-secret"}`, `{"input":"ana@x.com","conversation":{"id":"r-secret"}}`} {
+		if a := send(t, address, body); !strings.Contains(a, "ana@x.com") {
+			t.Errorf("not answered: %s", a)
+		}
+	}
+	if l := logs.String(); strings.Count(l, "conversation") != 1 || strings.Contains(l, "secret") || strings.Contains(l, "ana@") {
+		t.Errorf("logs %q", l)
 	}
 }

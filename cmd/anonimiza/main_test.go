@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"unicode/utf16"
 )
 
 func runWith(input io.Reader, args ...string) (code int, output, errOutput string) {
@@ -31,8 +32,37 @@ func TestStandardInput(t *testing.T) {
 	if code != 0 || output != "CPF [CPF_1]\n" {
 		t.Errorf("code %d, output %q", code, output)
 	}
-	if errOutput != "found: map[CPF:1]\n" {
+	if errOutput != "found: map[CPF:1]\n"+notLookedFor {
 		t.Errorf("error output %q", errOutput)
+	}
+	if _, _, errOutput := runWith(strings.NewReader("CPF 529.982.247-25"), "-context"); errOutput != "found: map[CPF:1]\n" {
+		t.Errorf("with context, error output %q", errOutput)
+	}
+}
+
+func TestTextThatIsNotUTF8(t *testing.T) {
+	inUTF16 := func(s string) string {
+		var b strings.Builder
+		for _, u := range utf16.Encode([]rune(s)) {
+			b.WriteByte(byte(u))
+			b.WriteByte(byte(u >> 8))
+		}
+		return b.String()
+	}
+	for _, input := range []string{"Jo\xe3o", inUTF16("CPF 529.982.247-25"), inUTF16("\ufeffJoão")} {
+		if code, _, errOutput := runWith(strings.NewReader(input)); code != 0 || !strings.Contains(errOutput, notUTF8) {
+			t.Errorf("%q: code %d, errors %q", input, code, errOutput)
+		}
+	}
+	if _, _, errOutput := runWith(strings.NewReader("\ufeffação 日本 🙂")); strings.Contains(errOutput, notUTF8) {
+		t.Errorf("warning about a valid text: %q", errOutput)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	code, output, _ := runWith(strings.NewReader("must not be read"), "-version")
+	if code != 0 || !strings.HasPrefix(output, "anonimiza ") || !strings.Contains(output, "(go") {
+		t.Errorf("code %d, output %q", code, output)
 	}
 }
 
@@ -46,6 +76,9 @@ func TestFile(t *testing.T) {
 func TestEmptyText(t *testing.T) {
 	if code, output, _ := runWith(strings.NewReader("")); code != 0 || output != "" {
 		t.Errorf("code %d, output %q", code, output)
+	}
+	if _, _, errOutput := runWith(strings.NewReader("")); errOutput != "found: map[]\n" {
+		t.Errorf("error output %q", errOutput)
 	}
 }
 

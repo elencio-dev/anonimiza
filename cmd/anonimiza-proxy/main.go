@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,10 +18,12 @@ import (
 	"os/signal"
 	"sort"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/elencio-dev/anonimiza"
+	"github.com/elencio-dev/anonimiza/internal/version"
 	"github.com/elencio-dev/anonimiza/protect"
 	"github.com/elencio-dev/anonimiza/protect/providers"
 )
@@ -35,12 +38,25 @@ the original data back in the answers. For example:
 and, in the program, use http://127.0.0.1:8787/v1 as the base URL.
 
   -listen address  where to receive requests (default 127.0.0.1:8787)
-  -context         also detects names, addresses and other data that depend on the
-                   surrounding words, with more mistakes
+  -context         also detects names, cities, addresses, CEP, RG, birth dates, cards,
+                   PIS, CNH, voter IDs, plates, bank accounts and passports, with more
+                   mistakes
+  -pseudonyms      uses markers that are the same across requests, computed with the
+                   key in ANONIMIZA_KEY (32 bytes or more). For APIs that keep the
+                   conversation; the service can link requests about the same person
   -strict          refuses requests with personal data in the URL or embedded files
   -max-bytes n     refuses larger bodies (default 33554432)
   -quiet           does not write a line for each request
+  -version         shows the version
+
+Documentation: https://elencio-dev.github.io/anonimiza/proxy/
 `
+
+const (
+	notLookedFor = "not looked for: names, addresses, cards and other kinds (use -context)\n"
+	keptHistory  = "warning: this request continues a conversation kept by the service. Without -pseudonyms, " +
+		"an answer may show one person's data in place of another's\n"
+)
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -62,11 +78,17 @@ func run(ctx context.Context, args []string, output, errOutput io.Writer) int {
 	strict := flags.Bool("strict", false, "")
 	maxBytes := flags.Int64("max-bytes", 32<<20, "")
 	quiet := flags.Bool("quiet", false, "")
+	pseudonyms := flags.Bool("pseudonyms", false, "")
+	showVersion := flags.Bool("version", false, "")
 	if err := flags.Parse(args); errors.Is(err, flag.ErrHelp) {
 		fmt.Fprint(output, usage)
 		return 0
 	} else if err != nil {
 		return incorrect("invalid option") // err would repeat the argument
+	}
+	if *showVersion {
+		fmt.Fprintln(output, "anonimiza-proxy", version.String())
+		return 0
 	}
 	service, err := url.Parse(*to)
 	if err != nil || service.Host == "" || service.Scheme != "https" && service.Scheme != "http" || service.User != nil || flags.NArg() > 0 {
@@ -74,6 +96,19 @@ func run(ctx context.Context, args []string, output, errOutput io.Writer) int {
 	}
 	if *maxBytes <= 0 {
 		return incorrect("-max-bytes must be positive")
+	}
+
+	var options []anonimiza.Option
+	if *contextual {
+		options = append(options, anonimiza.WithContextDetection())
+	}
+	if *pseudonyms {
+		key, err := anonimiza.NewKey([]byte(os.Getenv("ANONIMIZA_KEY")))
+		if err != nil {
+			fmt.Fprintf(errOutput, "anonimiza-proxy: ANONIMIZA_KEY: %v\n", err)
+			return 1
+		}
+		options = append(options, anonimiza.WithKey(key))
 	}
 
 	logger := log.New(errOutput, "", log.LstdFlags)
@@ -86,9 +121,8 @@ func run(ctx context.Context, args []string, output, errOutput io.Writer) int {
 		logger.Print("warning: other machines can reach this address, and what they send to it is not encrypted")
 	}
 
-	var options []anonimiza.Option
-	if *contextual {
-		options = append(options, anonimiza.WithContextDetection())
+	if !*contextual {
+		fmt.Fprint(errOutput, notLookedFor)
 	}
 	transport := &protect.Transport{
 		Adapters: providers.All(), Strict: *strict, MaxBytes: *maxBytes,
@@ -97,6 +131,9 @@ func run(ctx context.Context, args []string, output, errOutput io.Writer) int {
 	}
 	if !*quiet {
 		transport.Audit = func(e protect.Event) { logger.Print(describe(e)) }
+	}
+	if !*pseudonyms {
+		transport.Base = &historyWatcher{warn: func() { fmt.Fprint(errOutput, keptHistory) }}
 	}
 	server := &http.Server{Handler: newProxy(service, transport), ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog: log.New(io.Discard, "", 0)}
@@ -148,6 +185,38 @@ func newProxy(service *url.URL, transport http.RoundTripper) http.Handler {
 		}
 		proxy.ServeHTTP(w, r)
 	})
+}
+
+// historyWatcher calls warn once, at the first request that continues a conversation kept
+// by the service. There, [CPF_1] is from another request and may be of someone else.
+type historyWatcher struct {
+	once sync.Once
+	warn func()
+}
+
+func (h *historyWatcher) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.GetBody != nil {
+		if body, err := r.GetBody(); err == nil {
+			content, _ := io.ReadAll(body)
+			body.Close()
+			if usesHistory(content) {
+				h.once.Do(h.warn)
+			}
+		}
+	}
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+func usesHistory(body []byte) bool {
+	var request struct {
+		Previous     any `json:"previous_response_id"`
+		Conversation any `json:"conversation"`
+	}
+	filled := func(v any) bool {
+		object, ok := v.(map[string]any)
+		return v != nil && v != "" && !(ok && len(object) == 0)
+	}
+	return json.Unmarshal(body, &request) == nil && (filled(request.Previous) || filled(request.Conversation))
 }
 
 // describe summarizes a request without its path, which may have personal data.
