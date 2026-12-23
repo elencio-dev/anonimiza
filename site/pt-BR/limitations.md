@@ -1,7 +1,7 @@
 # Limitações e LGPD
 
 - **Por padrão, não detecta nomes, endereços, RG, datas de nascimento, cartões nem os outros tipos que dependem de contexto.** Com `WithContextDetection`, detecta parte deles.
-- Mesmo com contexto, não detecta nomes incomuns sem uma palavra que os anuncie nem cidades soltas. Nomes em minúsculas só são detectados se forem comuns, e prenomes sozinhos em minúsculas também precisam de uma palavra como "com" antes. Prenomes que também são palavras ou lugares, como Clara e Vitória, precisam de outro nome ou de algo que só se diz de pessoas, como em "falei com a Clara".
+- Mesmo com contexto, não detecta nomes incomuns sem uma palavra que os anuncie nem cidades soltas. Nomes em minúsculas só são detectados se forem comuns, e prenomes sozinhos em minúsculas também precisam de uma palavra como "com" ou "tia" antes, ou do que a pessoa fez, como em "juliana me ligou". Prenomes que também são palavras ou lugares, como Clara e Vitória, precisam de outro nome ou de algo que só se diz de pessoas, como em "falei com a Clara".
 - Não detecta nomes com acentos em forma de escape (`Jo\u00e3o`) em texto comum. Em JSON, a camada os decodifica.
 - Documentos como PIS, CNH, placas e contas bancárias só são detectados depois de uma palavra que os anuncie.
 - Não detecta dados de saúde nem outras informações sensíveis, como religião ou opinião política.

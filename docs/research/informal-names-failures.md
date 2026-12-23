@@ -1,5 +1,7 @@
 # Where name detection fails in informal Portuguese
 
+> The totals below are from before the first improvements based on this study. Current ones: `go test -run TestInformalCorpus -v .`
+
 An attempt to break `WithContextDetection` with invented chats, customer service messages and notes. Measured on commit `23bff03`. Nothing in detection was changed.
 
 In this sample, **about half of the names go through**. The main reason is not slang: a name on its own is only found if it is in the `firstNames` list.

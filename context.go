@@ -36,7 +36,7 @@ const (
 	nameWords = `(?i:nome(?:[ _]?completo)?|nome d[oa] [\p{L}]{3,20}|autora?|ré|réu|testemunha|contratante|contratad[oa]|locat[áa]ri[oa]|` +
 		`locadora?|propriet[áa]ri[oa]|favorecid[oa]|advogad[oa]|requerente|requerid[oa]|trabalhadora?|m[ée]dic[oa]|` +
 		`client[ea]|paciente|titular|benefici[áa]ri[oa]|respons[áa]vel|` +
-		`funcion[áa]ri[oa]|colaboradora?|espos[oa]|marido|companheir[oa]|filh[oa]|irmão|irmã|mãe|sobrinh[oa]|net[oa]|cunhad[oa]|alun[oa]|usu[áa]ri[oa]|motorista|senhora?|sra?|dra?|dona|` +
+		`funcion[áa]ri[oa]|colaboradora?|espos[oa]|marido|companheir[oa]|filh[oa]|irmão|irmã|mãe|sobrinh[oa]|net[oa]|cunhad[oa]|ti[oa]|avó|avô|vó|vô|prim[oa]|sogr[oa]|padrinho|madrinha|vizinh[oa]|(?:meu|minha) amig[oa]|namorad[oa]|noiv[oa]|alun[oa]|usu[áa]ri[oa]|motorista|senhora?|sra?|dra?|dona|` +
 		`nome é|chamo|chama-se|em nome d[eoa])`
 
 	cityTrigger = `(?i:(?:resid[eo]|residente|mor[ao]|moradora?|natural|nascid[oa]|nasci|nasceu|domiciliad[oa]|viv[eo]|vim|trabalh[oa])\s{1,3}(?:em|de|d[ao]|n[ao])\s{1,3}|` +
@@ -180,7 +180,7 @@ func endOfName(s string) int {
 	end := 0
 	for _, m := range reWord.FindAllStringIndex(s, -1) {
 		p := strings.ToLower(s[m[0]:m[1]])
-		if notNames[p] || end == 0 && notFirstNames[p] {
+		if notNames[p] || afterNames(withoutAccents.Replace(p)) || end == 0 && (notFirstNames[p] || p == "de" || p == "da" || p == "do") {
 			break
 		}
 		end = m[1]

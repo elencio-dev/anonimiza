@@ -111,6 +111,10 @@ func detect(text string, s *settings) []finding {
 		accepted = append(accepted, found...)
 		sort.Slice(accepted, func(a, b int) bool { return accepted[a].start < accepted[b].start })
 	}
+	if s.contextual && !s.ignored[Name] {
+		accepted = append(accepted, repeatedNames(text, accepted)...)
+		sort.Slice(accepted, func(a, b int) bool { return accepted[a].start < accepted[b].start })
+	}
 	return accepted
 }
 

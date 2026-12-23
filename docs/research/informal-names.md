@@ -2,6 +2,8 @@
 
 Research for name detection (`WithContextDetection`), 23 December 2026. Nothing here is a decision.
 
+> Afterwards, recommendations 1 (within the same text), 2 and 3 (from general knowledge, not from the counts) were implemented, and part of 4. "Today" below means before that.
+
 How to read it:
 
 - **Fact**: stated by a source that was opened, with its link.

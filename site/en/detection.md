@@ -16,7 +16,7 @@ With `anonimiza.WithContextDetection()`, it also looks for:
 
 | Kind | Marker | Rule |
 |---|---|---|
-| `Name` | `NOME` | After words such as "cliente", "Sr." or "nome:", a common first name, alone or with others, a common surname after another name, or the person a greeting is for, as in "Oi, Kiyomi!" |
+| `Name` | `NOME` | After words such as "cliente", "Sr." or "nome:", a common first name, alone or with others, a common surname after another name, or the person of a greeting or introduction, as in "Oi, Kiyomi!" and "aqui é a Kiyomi". Its other mentions in the same text are found too |
 | `City` | `CIDADE` | After "mora em", "natural de", "cidade:" and similar, before a state, as in "Campinas/SP", or after an address |
 | `Address` | `ENDERECO` | Street, avenue, square etc., with number and unit |
 | `CEP` | `CEP` | With a hyphen, or eight digits after "CEP" |

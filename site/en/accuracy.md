@@ -4,13 +4,17 @@ Measured with texts written before the improvements of this version and not used
 
 | Measure | Default | With context |
 |---|---|---|
-| Precision: findings that were correct | 88.9% (16 of 18) | 94.1% (64 of 68) |
+| Precision: findings that were correct | 88.9% (16 of 18) | 95.5% (64 of 67) |
 | Recall: data that was fully replaced | 23.1% (15 of 65) | 98.5% (64 of 65) |
-| F1: balance between the two | 36.6% | 96.2% |
+| F1: balance between the two | 36.6% | 97.0% |
 
 Most of the data in these texts, such as names, addresses and documents, is only looked for with context. That is why the default recall is low: **if your texts have names, turn on context detection.** In the same texts, v0.6.0 with context had a precision of 87.5%, a recall of 52.3% and an F1 of 65.5%.
 
 **Do not expect these numbers on your texts.** The corpus is small and synthetic, and whoever wrote it also wrote the detection. It is meant to notice when a change makes detection worse, which the tests refuse. Reproduce it with `go test -run Corpus -v .`; the texts are in [testdata/corpus](https://github.com/elencio-dev/anonimiza/tree/main/testdata/corpus).
+
+### Informal conversations are harder
+
+In 73 made-up chats, written to make detection fail, context detection fully replaced only 50.8% of the data. Those failures were then used to improve it, and it now reaches 79.4% (50 of 63), with a precision of 90.9%. Since the improvements came from these same texts, expect less in new conversations. What still fails: unknown names without a clue, surnames alone, and most first names in lower case. See the [study](https://github.com/elencio-dev/anonimiza/blob/main/docs/research/informal-names-failures.md).
 
 ## Measure it on your texts
 
@@ -40,7 +44,7 @@ On a development machine, with a text that has data in every sentence:
 
 | Text | Default | With context |
 |---|---|---|
-| 1 KB, a message | 0.3 ms | 2.4 ms |
-| 64 KB, a long document | 16 ms | 128 ms |
+| 1 KB, a message | 0.3 ms | 3.2 ms |
+| 64 KB, a long document | 16 ms | 155 ms |
 
 Restoring a piece of a streaming answer takes about 2 µs. Compare on your machine with `go test -run '^$' -bench . -benchmem .`

@@ -10,7 +10,7 @@ More data detected, streaming answers, and a proxy for programs that are not in 
 - `Transport.Strict`, `MaxBytes` and `Audit`.
 
 **Changes in behavior**
-- Context detection finds more names, cities and addresses, and the new kinds. Common first names are now replaced even when alone, as in "a Zuleica". Use `Ignore` to turn any off.
+- Context detection finds more names, cities and addresses, and the new kinds. Common first names are now replaced even when alone, as in "a Zuleica", and so are nicknames, people who are greeted or introduce themselves, and the other mentions of a name in the same text. Use `Ignore` to turn any off.
 - After the word CPF, any 11 digits are replaced, even with wrong check digits. After words such as "tel", numbers without area code are too.
 - An unformatted phone after words such as "pedido" and "protocolo" is no longer replaced.
 - Responses with an error status keep their markers.

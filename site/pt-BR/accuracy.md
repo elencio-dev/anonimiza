@@ -4,13 +4,17 @@ Medida com textos escritos antes das melhorias desta versão e não usados para 
 
 | Medida | Padrão | Com contexto |
 |---|---|---|
-| Precisão: achados que estavam corretos | 88,9% (16 de 18) | 94,1% (64 de 68) |
+| Precisão: achados que estavam corretos | 88,9% (16 de 18) | 95,5% (64 de 67) |
 | Recall: dados trocados por inteiro | 23,1% (15 de 65) | 98,5% (64 de 65) |
-| F1: equilíbrio entre as duas | 36,6% | 96,2% |
+| F1: equilíbrio entre as duas | 36,6% | 97,0% |
 
 A maior parte dos dados desses textos, como nomes, endereços e documentos, só é procurada com contexto. Por isso o recall padrão é baixo: **se seus textos têm nomes, ligue a detecção por contexto.** Nos mesmos textos, a v0.6.0 com contexto tinha precisão de 87,5%, recall de 52,3% e F1 de 65,5%.
 
 **Não espere esses números nos seus textos.** O corpus é pequeno e sintético, e quem o escreveu também escreveu a detecção. Ele serve para perceber quando uma mudança piora a detecção, o que os testes recusam. Reproduza com `go test -run Corpus -v .`; os textos estão em [testdata/corpus](https://github.com/elencio-dev/anonimiza/tree/main/testdata/corpus).
+
+### Conversas informais são mais difíceis
+
+Em 73 conversas inventadas para fazer a detecção falhar, a detecção por contexto trocou por inteiro só 50,8% dos dados. Essas falhas foram usadas para melhorá-la, e agora ela chega a 79,4% (50 de 63), com precisão de 90,9%. Como as melhorias vieram desses mesmos textos, espere menos em conversas novas. O que ainda falha: nomes desconhecidos sem nenhuma pista, sobrenomes sozinhos e a maioria dos prenomes em minúsculas. Veja o [estudo](https://github.com/elencio-dev/anonimiza/blob/main/docs/research/informal-names-failures.md), em inglês.
 
 ## Meça nos seus textos
 
@@ -40,7 +44,7 @@ Em uma máquina de desenvolvimento, com um texto que tem dados em todas as frase
 
 | Texto | Padrão | Com contexto |
 |---|---|---|
-| 1 KB, uma mensagem | 0,3 ms | 2,4 ms |
-| 64 KB, um documento longo | 16 ms | 128 ms |
+| 1 KB, uma mensagem | 0,3 ms | 3,2 ms |
+| 64 KB, um documento longo | 16 ms | 155 ms |
 
 Reverter um pedaço de uma resposta em streaming leva cerca de 2 µs. Compare na sua máquina com `go test -run '^$' -bench . -benchmem .`
