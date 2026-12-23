@@ -18,6 +18,11 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
 	for command in anonimiza anonimiza-proxy; do
 		CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
 			-o "$work/$name/$command$extension" "./cmd/$command"
+		# The version in the executable must be the one of the commit, without "+dirty".
+		if ! go version -m "$work/$name/$command$extension" | grep 'vcs.modified=false' >/dev/null; then
+			echo "$name/$command: not built from a clean commit" >&2
+			exit 1
+		fi
 	done
 	cp LICENSE README.md README.pt-BR.md "$work/$name/"
 	if [ "$os" = windows ]; then

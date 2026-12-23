@@ -38,7 +38,28 @@ jobs:
         run: |
           fuzz() { go test -run '^$' -fuzz "^$1\$" -fuzztime 20s -fuzzminimizetime 1x "$2"; }
           fuzz FuzzRoundTrip .
+          fuzz FuzzRoundTripWithContext .
           fuzz FuzzConversation .
           fuzz FuzzPseudonyms .
           fuzz FuzzStream .
           fuzz FuzzJSONRoundTrip ./protect
+
+  systems:
+    name: Go stable on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - run: go test ./... # the race detector already runs on Linux
