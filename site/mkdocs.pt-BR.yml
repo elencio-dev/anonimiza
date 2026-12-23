@@ -1,0 +1,45 @@
+INHERIT: mkdocs.yml
+site_description: Biblioteca Go que troca dados pessoais brasileiros por marcadores reversíveis antes de um texto ir para uma IA, um log ou outro sistema.
+site_url: https://elencio-dev.github.io/anonimiza/pt-BR/
+edit_uri: edit/main/site/pt-BR/
+copyright: Código aberto, sob a <a href="https://github.com/elencio-dev/anonimiza/blob/main/LICENSE">licença MIT</a>
+docs_dir: pt-BR
+
+theme:
+  language: pt-BR
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Mudar para o tema escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Mudar para o tema claro
+
+nav:
+  - Início: index.md
+  - Primeiros passos:
+      - Instalação: install.md
+      - O que detecta: detection.md
+      - Terminal: cli.md
+  - Guia:
+      - Conversas: conversations.md
+      - Pseudônimos: pseudonyms.md
+      - Camada para APIs de IA: ai-layer.md
+  - Referência:
+      - Taxa de acerto: accuracy.md
+      - Limitações e LGPD: limitations.md
+      - Alternativas: alternatives.md
+      - Glossário: glossary.md
+      - API (pkg.go.dev): https://pkg.go.dev/github.com/elencio-dev/anonimiza
+  - Decisões de projeto:
+      - Pseudônimos normalizados: decisions/0001.md
+      - Detecção por contexto opcional: decisions/0002.md
+      - Recusar o que não se inspeciona: decisions/0003.md

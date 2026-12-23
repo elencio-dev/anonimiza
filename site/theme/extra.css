@@ -1,0 +1,75 @@
+:root {
+  --md-text-font: system-ui;
+  --md-code-font: ui-monospace;
+  --highlight: #d8f254;
+  --on-highlight: #17211c;
+}
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #0d3b2b;
+  --md-primary-fg-color--light: #0a6645;
+  --md-primary-fg-color--dark: #0a2e22;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #0a6645;
+  --md-accent-fg-color--transparent: #0a66451a;
+  --md-typeset-a-color: #0a6645;
+  --md-default-bg-color: #f9fbf7;
+  --md-default-fg-color: #17211c;
+  --md-default-fg-color--light: #4d5a52;
+  --md-code-bg-color: #edf1ea;
+  --md-code-fg-color: #17211c;
+  --md-code-hl-comment-color: #55625a;
+  --md-code-hl-string-color: #14693f;
+  --md-code-hl-keyword-color: #2f58ab;
+  --edge: #7b8a81;
+  --line: #cfd7d0;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0b2a1f;
+  --md-primary-fg-color--light: #86dcb4;
+  --md-primary-fg-color--dark: #081f17;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #b4ebd0;
+  --md-accent-fg-color--transparent: #86dcb41a;
+  --md-typeset-a-color: #86dcb4;
+  --md-default-bg-color: #111814;
+  --md-default-fg-color: #eaf0eb;
+  --md-default-fg-color--light: #a5b3aa;
+  --md-code-bg-color: #1c2620;
+  --md-code-fg-color: #eaf0eb;
+  --md-code-hl-comment-color: #a5b3aa;
+  --md-footer-bg-color: #0c120f;
+  --md-footer-bg-color--dark: #0a0f0c;
+  --edge: #75857b;
+  --line: #33413a;
+}
+.md-typeset h1 { color: var(--md-default-fg-color); font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+[data-md-color-scheme="slate"] .md-typeset .md-button { color: var(--md-typeset-a-color); border-color: currentcolor; }
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary { background: var(--md-typeset-a-color); border-color: transparent; color: var(--md-default-bg-color); }
+.md-typeset .md-button:is(:hover, :focus) { background: var(--highlight); border-color: var(--highlight); color: var(--on-highlight); }
+.md-typeset h2 { font-weight: 700; }
+.md-typeset a:not(.md-button):not(.headerlink) { text-decoration: underline; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--md-accent-fg-color); outline-offset: 2px; }
+.md-header :focus-visible, .md-footer :focus-visible { outline-color: var(--highlight); }
+
+.demo { display: grid; grid-template-columns: 1fr 1fr; margin: 1.2rem 0 .6rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--md-default-bg-color); }
+.pane { display: flex; flex-direction: column; min-width: 0; padding: .6rem .8rem .8rem; }
+.pane + .pane { border-left: 1px solid var(--line); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; min-height: 44px; margin-bottom: .3rem; font-weight: 700; }
+.demo textarea, .demo output { flex: 1; display: block; width: 100%; min-height: 12rem; padding: .6rem; font: .8rem/1.9 var(--md-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; }
+.demo textarea { border: 1px solid var(--edge); border-radius: 4px; background: var(--md-code-bg-color); color: inherit; resize: vertical; }
+.demo output { border: 1px solid transparent; }
+.demo mark { padding: .08em .28em; border-radius: .15em; background: var(--highlight); color: var(--on-highlight); box-shadow: none; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.demo button { min-height: 44px; padding: .2rem .8rem; border: 1px solid var(--edge); border-radius: 4px; font-size: .72rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.demo button:hover:not(:disabled) { background: var(--line); }
+.demo button:disabled { cursor: not-allowed; opacity: .55; }
+.foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1.5rem; padding: .3rem .8rem; border-top: 1px solid var(--line); }
+.check { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.check input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--md-accent-fg-color); }
+.md-typeset .foot p { margin: 0; color: var(--md-default-fg-color--light); }
+@media (max-width: 47.99rem) {
+  .demo { grid-template-columns: minmax(0, 1fr); }
+  .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+  .demo output { min-height: 8rem; }
+}

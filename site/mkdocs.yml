@@ -1,0 +1,98 @@
+# Website in English. mkdocs.pt-BR.yml inherits from this file.
+site_name: anonimiza
+site_description: Go library that replaces Brazilian personal data with reversible markers before text goes to an AI, a log or another system.
+site_url: https://elencio-dev.github.io/anonimiza/
+repo_url: https://github.com/elencio-dev/anonimiza
+repo_name: elencio-dev/anonimiza
+edit_uri: edit/main/site/en/
+copyright: Open source, under the <a href="https://github.com/elencio-dev/anonimiza/blob/main/LICENSE">MIT license</a>
+docs_dir: en
+strict: true
+
+theme:
+  name: material
+  custom_dir: theme
+  language: en
+  font: false # Google Fonts would tell Google who visits the site
+  favicon: favicon.svg
+  icon:
+    logo: material/marker
+    repo: fontawesome/brands/github
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.action.edit
+    - search.suggest
+    - search.highlight
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+extra_css: [extra.css]
+extra:
+  alternate:
+    - name: English
+      link: /anonimiza/
+      lang: en
+    - name: Português
+      link: /anonimiza/pt-BR/
+      lang: pt-BR
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: install.md
+      - What it detects: detection.md
+      - Command line: cli.md
+  - Guide:
+      - Conversations: conversations.md
+      - Pseudonyms: pseudonyms.md
+      - Layer for AI APIs: ai-layer.md
+  - Reference:
+      - Accuracy: accuracy.md
+      - Limitations and LGPD: limitations.md
+      - Alternatives: alternatives.md
+      - Glossary: glossary.md
+      - API (pkg.go.dev): https://pkg.go.dev/github.com/elencio-dev/anonimiza
+  - Design decisions:
+      - Normalized pseudonyms: decisions/0001.md
+      - Optional context detection: decisions/0002.md
+      - Refusing what cannot be inspected: decisions/0003.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.snippets: # includes the glossary and decisions kept in docs/
+      base_path: ["."]
+      check_paths: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+plugins:
+  - search
