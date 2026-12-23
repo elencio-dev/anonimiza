@@ -6,7 +6,8 @@ set -euo pipefail
 version=$1 packages=$2
 work=$(mktemp -d)
 proxy=
-trap 'if [ -n "$proxy" ]; then kill "$proxy" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
+# Windows does not remove the current directory, nor a program that is still open.
+trap 'cd /; if [ -n "$proxy" ]; then kill "$proxy" 2>/dev/null || true; fi; rm -rf "$work" || true' EXIT
 
 case "$(uname -s)" in
 Linux) os=linux ;;

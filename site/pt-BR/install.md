@@ -5,9 +5,9 @@ go get github.com/elencio-dev/anonimiza
 go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # comando de terminal
 ```
 
-Sem o Go, baixe o comando de terminal e o [proxy](proxy.md) na [página de releases](https://github.com/elencio-dev/anonimiza/releases), para Linux, macOS e Windows. Cada versão só é publicada depois que os programas abrem nos três sistemas.
+Sem o Go, baixe o comando de terminal e o [proxy](proxy.md) na [página de releases](https://github.com/elencio-dev/anonimiza/releases), para Linux, macOS e Windows. A partir da v0.8.0, uma versão só é publicada depois que os programas abrem em Linux (amd64), macOS (arm64) e Windows (amd64). Os outros pacotes não foram iniciados.
 
-A partir da v0.8.0, você pode conferir que um arquivo foi gerado por este repositório, com o [comando do GitHub](https://cli.github.com/):
+Você também pode conferir que um arquivo foi gerado por este repositório, com o [comando do GitHub](https://cli.github.com/):
 
 ```sh
 gh attestation verify anonimiza_0.8.0_linux_amd64.tar.gz -R elencio-dev/anonimiza

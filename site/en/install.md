@@ -5,9 +5,9 @@ go get github.com/elencio-dev/anonimiza
 go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # command line tool
 ```
 
-Without Go, download the command line tool and the [proxy](proxy.md) from the [releases page](https://github.com/elencio-dev/anonimiza/releases), for Linux, macOS and Windows. Each version is only published after its programs open on the three systems.
+Without Go, download the command line tool and the [proxy](proxy.md) from the [releases page](https://github.com/elencio-dev/anonimiza/releases), for Linux, macOS and Windows. From v0.8.0 on, a version is only published after its programs open on Linux (amd64), macOS (arm64) and Windows (amd64). The other packages have not been started.
 
-From v0.8.0 on, you can check that a file was built by this repository, with the [GitHub command line](https://cli.github.com/):
+You can also check that a file was built by this repository, with the [GitHub command line](https://cli.github.com/):
 
 ```sh
 gh attestation verify anonimiza_0.8.0_linux_amd64.tar.gz -R elencio-dev/anonimiza
