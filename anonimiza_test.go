@@ -123,14 +123,6 @@ func FuzzRoundTrip(f *testing.F) {
 	})
 }
 
-func BenchmarkAnonymize(b *testing.B) {
-	in := strings.Repeat("Cliente 529.982.247-25 pediu contato em (11) 98765-4321 ou ana@x.com.br. ", 100)
-	b.SetBytes(int64(len(in)))
-	for i := 0; i < b.N; i++ {
-		Anonymize(in)
-	}
-}
-
 func ExampleAnonymize() {
 	safe, sessao := Anonymize("Ana, CPF 529.982.247-25, ana@x.com.br")
 	fmt.Println(safe)

@@ -66,7 +66,9 @@ func anonymize(s *anonimiza.Session, a slog.Attr) slog.Attr {
 		return slog.Attr{Key: a.Key, Value: v}
 	}
 	text := v.String()
-	if v.Kind() == slog.KindAny {
+	if err, ok := v.Any().(error); ok {
+		text, v = err.Error(), slog.StringValue(err.Error())
+	} else if v.Kind() == slog.KindAny {
 		// With the names of the fields, which give context to detection.
 		text = fmt.Sprintf("%+v", v.Any())
 	}
@@ -91,7 +93,7 @@ func anonymize(s *anonimiza.Session, a slog.Attr) slog.Attr {
 // JSON handlers follow pointers, which fmt shows as addresses, and call MarshalJSON.
 func mayHide(v any) bool {
 	switch v.(type) {
-	case error, []string, map[string]string, []int, nil:
+	case []string, map[string]string, []int, nil:
 		return false
 	}
 	return true

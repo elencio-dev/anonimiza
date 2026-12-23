@@ -40,4 +40,5 @@ jobs:
           fuzz FuzzRoundTrip .
           fuzz FuzzConversation .
           fuzz FuzzPseudonyms .
+          fuzz FuzzStream .
           fuzz FuzzJSONRoundTrip ./protect

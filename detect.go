@@ -53,13 +53,11 @@ var detectors = concat([]detector{
 		re:     regexp.MustCompile(`[0-9A-Za-z]{2}\.?[0-9A-Za-z]{3}\.?[0-9A-Za-z]{3}/?[0-9A-Za-z]{4}-?[0-9]{2}`),
 		accept: isolatedAnd(isAlnum, acceptCNPJ)},
 	{kind: CPF, requires: digits,
-		re:     regexp.MustCompile(`[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{2}`),
-		accept: isolatedAnd(isDigit, acceptCPF)},
-	// After the word CPF, the check digits may be wrong.
-	{kind: CPF, requires: digits,
-		re: regexp.MustCompile(`(?i:cpf)(?:/(?i:mf))?` + number +
-			`([0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[ .\-/\x{2011}\x{2013}]?[0-9]{2})`),
-		accept: isolatedAnd(isDigit, anything)},
+		re: regexp.MustCompile(`[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[ .\-/\x{00A0}\x{2011}\x{2013}]?[0-9]{2}`),
+		accept: func(t string, i, f int) bool {
+			// After the word CPF, the check digits may be wrong.
+			return isolated(t, i, f, isDigit) && (acceptCPF(t[i:f]) || comesAfter(reCPFBefore, t, i))
+		}},
 	{kind: Phone, requires: digits,
 		re:     regexp.MustCompile(`(?:\+?55` + sep + `?)?(?:\(0?[0-9]{2}\)|0?[0-9]{2})` + sep + `?(?:9` + sep + `?[0-9]{4}|[2-5][0-9]{3})` + sep + `?[0-9]{4}`),
 		accept: acceptPhone},
@@ -69,9 +67,10 @@ var detectors = concat([]detector{
 		accept: isolatedAnd(isDigit, anything)},
 	// After a word such as "tel", the area code and the hyphen may be missing.
 	{kind: Phone, requires: digits,
-		re: regexp.MustCompile(`(?i:tel(?:efone)?|fone|fixo|celular|cel|whats(?:app)?|zap)(?:[ ](?i:fixo|é))?` + number +
-			`((?:0?[1-9][0-9]` + sep + `?)?9?[2-9][0-9]{3}` + sep + `?[0-9]{4})`),
-		accept: isolatedAnd(isDigit, anything)},
+		re: regexp.MustCompile(`(?:0?[1-9][0-9]` + sep + `?)?9?[2-9][0-9]{3}` + sep + `?[0-9]{4}`),
+		accept: func(t string, i, f int) bool {
+			return isolated(t, i, f, isDigit) && comesAfter(rePhoneBefore, t, i)
+		}},
 }, contextDetectors)
 
 func concat(lists ...[]detector) []detector {
@@ -234,6 +233,17 @@ func withoutPrefixes(digits string) (number string, hasCountry bool) {
 	return strings.TrimPrefix(digits, "0"), hasCountry
 }
 
+// These match the words that announce a number, at the end of what comes before it.
+// Looking for the number first is much faster than looking for the words.
+var (
+	reCPFBefore   = regexp.MustCompile(`(?:^|[^\p{L}\p{N}])(?i:cpf(?:/mf)?)` + number + `$`)
+	rePhoneBefore = regexp.MustCompile(`(?:^|[^\p{L}\p{N}])(?i:(?:tel(?:efone)?|fone|fixo|celular|cel|whats(?:app)?|zap)(?: fixo| é)?)` + number + `$`)
+)
+
+func comesAfter(re *regexp.Regexp, t string, i int) bool {
+	return re.MatchString(t[max(0, i-40):i])
+}
+
 // reCodeBefore matches words that announce a number that is not a phone.
 var reCodeBefore = regexp.MustCompile(`(?i)(?:pedido|protocolo|processo|nota fiscal|nf-?e?|boleto|rastreio|código|codigo|chamado|` +
 	`fatura|lote|série|serie|order|ticket)(?:[ ]n[º°o]\.?)?["']?[ :=#]{1,3}["']?$`)
@@ -259,7 +269,7 @@ func acceptPhone(t string, i, f int) bool {
 	if len(d) < 10 || !strings.Contains(areaCodes, " "+d[:2]+" ") {
 		return false
 	}
-	if unformatted && !hasCountry && reCodeBefore.MatchString(t[max(0, i-40):i]) {
+	if unformatted && !hasCountry && comesAfter(reCodeBefore, t, i) {
 		return false
 	}
 	// Ten unformatted digits are usually timestamps or codes.
