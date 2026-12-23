@@ -34,6 +34,24 @@ func NewKey(secret []byte) (Key, error) {
 	return Key{func() []byte { return clone }}, nil
 }
 
+// Derive returns another key, that depends on this one and on the scope. Give each
+// customer or purpose its own, so that records of different scopes cannot be matched:
+//
+//	anonimiza.WithKey(key.Derive("customer-42"))
+//
+// The same scope always returns the same key. It panics if the key does not come from
+// NewKey.
+func (c Key) Derive(scope string) Key {
+	if c.secret == nil {
+		panic("anonimiza: empty key; use NewKey")
+	}
+	// Pseudonyms start with a kind in capital letters, so they never match this.
+	h := hmac.New(sha256.New, c.secret())
+	h.Write([]byte("anonimiza/derive:" + scope))
+	derived := h.Sum(nil)
+	return Key{func() []byte { return derived }}
+}
+
 // Format keeps the secret out of logs written with package fmt.
 func (Key) Format(f fmt.State, _ rune) { fmt.Fprint(f, "anonimiza.Key(hidden)") }
 
@@ -67,9 +85,9 @@ func (c Key) pseudonym(t Kind, value string) string {
 // normalize gives different spellings of the same data a single form.
 func normalize(t Kind, value string) string {
 	switch t {
-	case CPF, CEP, Card:
+	case CPF, CEP, Card, PIS, CNH, VoterID:
 		return only(value, isDigit)
-	case CNPJ, RG:
+	case CNPJ, RG, Plate, Account, Passport:
 		return strings.ToUpper(only(value, isASCIIAlnum))
 	case Phone:
 		number, _ := withoutPrefixes(only(value, isDigit))

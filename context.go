@@ -2,12 +2,13 @@ package anonimiza
 
 import (
 	"regexp"
+	"sort"
 	"strings"
 )
 
-// WithContextDetection also detects Name, City, Address, CEP, RG, BirthDate and
-// Card. Most of them rely on the surrounding words, so they are wrong more often
-// than the default kinds. Use Ignore to turn off specific ones.
+// WithContextDetection also detects names, addresses, cities, documents and the other
+// kinds listed after Pix. Most of them rely on the surrounding words, so they are
+// wrong more often than the default kinds. Use Ignore to turn off specific ones.
 func WithContextDetection() Option {
 	return func(s *settings) { s.contextual = true }
 }
@@ -23,11 +24,21 @@ const (
 	// label separates a trigger from the data, as in `nome: Ana` and `"nome":"Ana"`.
 	label = `["']?\s{0,3}[:=]\s{0,3}["']?`
 
-	nameTrigger = `(?i:nome(?:[ _]?completo)?|client[ea]|paciente|titular|benefici[áa]ri[oa]|respons[áa]vel|` +
-		`funcion[áa]ri[oa]|colaboradora?|alun[oa]|usu[áa]ri[oa]|motorista|senhora?|sra?|dra?|dona|` +
-		`nome é|chamo|chama-se|em nome d[eoa]|atenciosamente)`
+	number = `["']?(?:\s{1,3}(?i:sob o\s))?\s{0,3}(?i:n[º°o]\.?|n\.|número|numero)?(?:` + label + `|\s{0,3})`
 
-	cityTrigger = `(?i:(?:resid[eo]|residente|mor[ao]|moradora?|natural|nascid[oa])\s{1,3}(?:em|de|d[ao]|n[ao])\s{1,3}|` +
+	// Only abbreviations are followed by a period, and only headings and closings by a
+	// new line. Otherwise, the next word just starts another sentence.
+	nameTrigger = `(?:(?i:sra?|dra?)\.?[ \t\x{00A0}]{1,3}|` +
+		`(?i:nome(?:[ _]?completo)?|atenciosamente|cordialmente)[.,]?\s{1,3}|` +
+		`(?:` + nameWords + `)(?:` + label + `|,?` + space + `))`
+
+	nameWords = `(?i:nome(?:[ _]?completo)?|nome d[oa] [\p{L}]{3,20}|autora?|ré|réu|testemunha|contratante|contratad[oa]|locat[áa]ri[oa]|` +
+		`locadora?|propriet[áa]ri[oa]|favorecid[oa]|advogad[oa]|requerente|requerid[oa]|trabalhadora?|m[ée]dic[oa]|` +
+		`client[ea]|paciente|titular|benefici[áa]ri[oa]|respons[áa]vel|` +
+		`funcion[áa]ri[oa]|colaboradora?|alun[oa]|usu[áa]ri[oa]|motorista|senhora?|sra?|dra?|dona|` +
+		`nome é|chamo|chama-se|em nome d[eoa])`
+
+	cityTrigger = `(?i:(?:resid[eo]|residente|mor[ao]|moradora?|natural|nascid[oa]|nasci|nasceu|domiciliad[oa]|viv[eo]|vim|trabalh[oa])\s{1,3}(?:em|de|d[ao]|n[ao])\s{1,3}|` +
 		`cidade(?:\s{1,3}de\s{1,3}|` + label + `))`
 
 	streetWord = `(?:` + word + `|\p{Lu}|[0-9]{1,2}\b)`
@@ -36,14 +47,40 @@ const (
 		`(?:[ ,]{1,3}(?i:n(?:úmero|[º°o])?\.?[ ]?)?(?:[0-9]{1,3}(?:\.[0-9]{3})+|[0-9]{1,6}(?:-?[A-Z]\b)?))?` +
 		`(?:[ ,\-]{1,3}(?i:apto|apartamento|ap|bloco|bl|casa|sala|conjunto|cj|lote|quadra)\.?[ ]?(?:[0-9]{1,5}[A-Z]?|[A-Z])\b){0,3}`
 
+	// In lower case, the number is required, after a comma or "nº".
+	lowerStreet = `(?i:rua|avenida|av\.|travessa|alameda|praça|praca|estrada)(?:` + space + `[\p{L}\p{M}0-9'’.º°]{1,20}){1,6}` +
+		`(?:,[ ]{0,2}|[ ](?i:n[º°o]\.?|número)[ ]?)(?i:n[º°o]?\.?[ ]?)?[0-9]{1,6}\b` +
+		`(?:[ ,\-]{1,3}(?i:apto|apartamento|ap|bloco|bl|casa|sala|conjunto|cj|lote|quadra)\.?[ ]?(?:[0-9]{1,5}[A-Za-z]?|[A-Za-z])\b){0,3}`
+
+	state = `(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b`
+
 	rgNumber = `(?i:rg|registro geral|identidade)["']?\s{0,3}(?i:n[º°o]?\.?)?\s{0,3}[:=]?\s{0,3}["']?` +
 		`((?:[A-Z]{2}[\- ]?)?[0-9]{1,3}\.?[0-9]{3}\.?[0-9]{3}(?:-?[0-9Xx])?)`
 
 	month = `(?i:janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)`
 	date  = `[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-](?:[0-9]{4}|[0-9]{2})|` +
 		`[0-9]{1,2}[º°]?` + space + `de` + space + month + space + `(?:de` + space + `)?[0-9]{4}`
-	birthDate = `(?i:nascid[oa]\s{1,3}(?:em|no dia|a)\s{1,3}|(?:nascimento|nasc\.?|dn)(?:` + label + `|\s{1,3}))(` + date + `)`
+	birthDate = `(?i:(?:nascid[oa]|nasci|nasceu)\s{1,3}(?:em|no dia|a)\s{1,3}|(?:nascimento|nasc\.?|dn)(?:` + label + `|\s{1,3}))(` + date + `)`
 )
+
+// announcedDetectors find numbers that only a word before them identifies. They come
+// first because the numbers could be taken for a CPF or a phone.
+var announcedDetectors = []detector{
+	announcedBy(PIS, `(?:pis|pasep|nis|nit)(?:/(?:pis|pasep|nis|nit))?`, `[0-9]{3}\.?[0-9]{5}\.?[0-9]{2}-?[0-9]`),
+	announcedBy(CNH, `(?:cnh|habilitação|habilitacao|carteira de motorista)`, `[0-9]{11}`),
+	announcedBy(VoterID, `(?:título|titulo)(?: de eleitor| eleitoral)`, `[0-9]{4}[ .]?[0-9]{4}[ .]?[0-9]{4}`),
+	announcedBy(Plate, `placas?`, `(?i:[a-z]{3})[\- ]?[0-9][0-9A-Ja-j][0-9]{2}`),
+	announcedBy(Account, `(?:agência|agencia|ag\.?|conta(?:[ \-]corrente|[ \-]poupança)?|c/c|cc|poupança)`,
+		`[0-9]{1,12}-[0-9Xx]|[0-9]{4,12}`),
+	announcedBy(Passport, `passaporte`, `(?i:[a-z]{2})[0-9]{6}`),
+}
+
+// announcedBy returns a contextual detector of a value that comes after a word.
+func announcedBy(k Kind, word, value string) detector {
+	return detector{kind: k, contextual: true, requires: digits,
+		re:     regexp.MustCompile(`(?i:` + word + `)` + number + `(` + value + `)`),
+		accept: isolatedAnd(isAlnum, anything)}
+}
 
 var cardDetector = detector{kind: Card, contextual: true, requires: digits,
 	re:     regexp.MustCompile(`[2-6][0-9]{3}[ .\-]?[0-9]{4}[ .\-]?[0-9]{4}[ .\-]?[0-9]{4}|3[47][0-9]{2}[ .\-]?[0-9]{6}[ .\-]?[0-9]{5}`),
@@ -66,21 +103,53 @@ var contextDetectors = []detector{
 		accept: isolatedAnd(isDigit, anything)},
 	{kind: Address, contextual: true,
 		re:     regexp.MustCompile(street),
+		accept: isolatedAnd(isAlnum, func(s string) bool { return !reHighway.MatchString(s) })},
+	{kind: Address, contextual: true, requires: digits,
+		re:     regexp.MustCompile(lowerStreet),
 		accept: isolatedAnd(isAlnum, anything)},
+	{kind: City, contextual: true, requires: "/-,–(",
+		re:     regexp.MustCompile(`(` + properName + `)(?:[ ]?[/,\-–][ ]?|[ ]\()` + state),
+		accept: isolatedAnd(isAlnum, notAcronym)}, // unlike SSP/SP
+	{kind: City, contextual: true, scan: findCitiesAfterAddresses},
 	{kind: City, contextual: true,
 		re:     regexp.MustCompile(cityTrigger + `(` + properName + `)`),
 		trim:   endOfName,
-		accept: isolatedAnd(isAlnum, anything)},
+		accept: isolatedAnd(isAlnum, notAcronym)},
 	{kind: Name, contextual: true,
-		re:     regexp.MustCompile(nameTrigger + `(?:` + label + `|[.,]?\s{1,3})(` + properName + `)`),
+		re:     regexp.MustCompile(nameTrigger + `(` + properName + `)`),
 		trim:   endOfName,
 		accept: isolatedAnd(isAlnum, anything)},
-	// Without a trigger, only a common first name followed by a surname.
-	{kind: Name, contextual: true,
-		re:     regexp.MustCompile(`(?:` + firstNames() + `)(?:` + space + connector + word + `){1,7}`),
-		trim:   endOfName,
-		accept: isolatedAnd(isAlnum, func(s string) bool { return strings.ContainsAny(s, " \t\u00a0") })},
+	{kind: Name, contextual: true, scan: findNames},
 }
+
+// notAcronym rejects a single word in capital letters.
+func notAcronym(s string) bool {
+	return len(s) > 6 || strings.Contains(s, " ") || s != strings.ToUpper(s)
+}
+
+var reAfterAddress = regexp.MustCompile(`^(?:[ ]?,[ ]?|[ ]?\n)(` + properName + `)`)
+
+// findCitiesAfterAddresses returns what comes right after an address, as in
+// "Rua Augusta, 10, São Paulo". After a hyphen it is usually the neighborhood.
+func findCitiesAfterAddresses(text string, pos, limit int, accepted []finding) []finding {
+	n := sort.Search(len(accepted), func(n int) bool { return accepted[n].end >= pos })
+	if n == len(accepted) || accepted[n].end != pos || accepted[n].kind != Address || !isDigit(text[pos-1]) {
+		return nil
+	}
+	m := reAfterAddress.FindStringSubmatchIndex(text[pos:limit])
+	if m == nil {
+		return nil
+	}
+	i := pos + m[2]
+	f := i + endOfName(text[i:pos+m[3]])
+	if i == f || !isolated(text, i, f, isAlnum) || !notAcronym(text[i:f]) {
+		return nil
+	}
+	return []finding{{City, i, f}}
+}
+
+// reHighway matches roads known by a code, which are not someone's address.
+var reHighway = regexp.MustCompile(`^(?i:rodovia|estrada) [A-Z]{2}\b`)
 
 // notNames holds capitalized words that often follow a trigger or a name without
 // being part of it.
@@ -131,25 +200,4 @@ func luhn(s string) bool {
 		sum += d
 	}
 	return sum%10 == 0
-}
-
-// firstNames returns the alternatives of the expression that matches first names
-// common in Brazil, capitalized or in upper case.
-func firstNames() string {
-	list := strings.Fields(`Adriana Adriano Alessandra Alexandre Aline Amanda Ana Anderson André Andre
-		Andréia Andreia Antônia Antonia Antônio Antonio Arthur Artur Beatriz Bernardo Bianca Bruna Bruno
-		Caio Camila Carla Carlos Carolina Cecília Cecilia Célia Celia César Cesar Cláudia Claudia Cláudio
-		Claudio Cristiane Cristina Daniel Daniela Danilo Débora Debora Diego Diogo Douglas Edson Eduarda
-		Eduardo Elaine Eliane Elisa Emerson Enzo Fabiana Fábio Fabio Felipe Fernanda Fernando Flávia Flavia
-		Flávio Flavio Francisca Francisco Gabriel Gabriela Geraldo Gilberto Giovana Guilherme Gustavo Heitor
-		Helena Henrique Igor Isabel Isabela Jéssica Jessica Joana João Joao Joaquim Jorge José Jose Josefa
-		Júlia Julia Juliana Júlio Julio Karina Larissa Laura Leandro Leonardo Letícia Leticia Lívia Livia
-		Lorena Lucas Lúcia Lucia Luciana Luciano Luís Luis Luiz Luiza Manuela Marcela Marcelo Márcia Marcia
-		Márcio Marcio Marcos Maria Mariana Marina Mário Mario Marta Mateus Matheus Maurício Mauricio Miguel
-		Mônica Monica Natália Natalia Nicolas Patrícia Patricia Paula Paulo Pedro Priscila Rafael Rafaela
-		Raimunda Raimundo Raquel Regina Renata Renato Ricardo Roberta Roberto Rodrigo Rogério Rogerio Ronaldo
-		Rosângela Rosangela Samuel Sandra Sebastião Sebastiao Sérgio Sergio Silvia Sílvia Simone Sônia Sonia
-		Tatiana Thaís Thais Theo Thiago Tiago Valentina Vanessa Vera Vinícius Vinicius Vitor Victor Vitória
-		Viviane Wellington William Yasmin`)
-	return strings.Join(list, "|") + "|" + strings.ToUpper(strings.Join(list, "|"))
 }

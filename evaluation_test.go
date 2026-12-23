@@ -105,7 +105,7 @@ func evaluate(t *testing.T, examples []example, contextual bool, minPrecision, m
 				missing[d] = true
 			}
 		}
-		for _, a := range detect(c.text, nil, contextual) {
+		for _, a := range detect(c.text, &settings{contextual: contextual}) {
 			v := c.text[a.start:a.end]
 			if missing[v] {
 				right++

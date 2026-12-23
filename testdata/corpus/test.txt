@@ -1,0 +1,110 @@
+Olá! Sou {{NOME:Denise Falcão}} e não consigo acessar minha conta. Meu e-mail é {{EMAIL:denise_f@provedor.net}}.
+---
+boa tarde, meu nome é {{NOME:carlos eduardo}} e o telefone é {{TELEFONE:(31) 99876-1234}}
+---
+Conversei com o {{NOME:Fernando}} do suporte e nada foi resolvido.
+---
+a paciente {{NOME:maria das graças oliveira}} faltou à consulta
+---
+Sr. {{NOME:Ubiratan Figueiredo}}, sua fatura vence amanhã.
+---
+Paciente {{NOME:Neide Amaral}}, nascida em {{NASCIMENTO:30/08/1963}}, alérgica a penicilina.
+---
+Nome: {{NOME:Josué Camargo}}
+Nascimento: {{NASCIMENTO:1988-02-17}}
+Cidade: {{CIDADE:Londrina}}
+---
+Prescrevo amoxicilina 500 mg de 8/8h por 7 dias. Retorno em 10 dias.
+---
+{{NOME:Rosângela Pires de Almeida}}, solteira, RG nº {{RG:MG-14.222.333}}, CPF {{CPF:111.444.777-35}}, domiciliada na {{ENDERECO:Rua Doutor Bezerra, 77}}, {{CIDADE:Uberlândia}}/MG.
+---
+LOCADOR: {{NOME:ALCIDES RAMALHO}}, CPF {{CPF:52998224725}}
+---
+Multa de 10% sobre o valor de R$ 12.345,67 em caso de atraso superior a 30 dias.
+---
+Favor entregar na {{ENDERECO:Av. Beira Mar, 3400, apto 1201}}, {{CIDADE:Fortaleza}} - CE, CEP {{CEP:60165-121}}.
+---
+retirar em {{ENDERECO:avenida brasil, 2100}}, falar com {{NOME:sandra}}
+---
+Rua sem saída, cuidado ao estacionar na praça central.
+---
+Endereço: {{ENDERECO:Estrada do Campo Limpo, 5000, casa 3}}
+---
+Vim de {{CIDADE:Feira de Santana}} e agora moro em {{CIDADE:Niterói}}.
+---
+Trabalhador {{NOME:Valdir Moreira}}, PIS/PASEP {{PIS:12056789016}}, admitido em 01/02/2020.
+---
+habilitação nº {{CNH:02650306461}} vencida
+---
+título eleitoral {{TITULO:123456780140}}
+---
+O carro de placa {{PLACA:BRA2E19}} está no pátio 4.
+---
+Placa {{PLACA:HGT 1234}}, chassi não informado
+---
+Ag. {{CONTA:0321}} C/C {{CONTA:12345-6}} titular {{NOME:Iracema Lobato}}
+---
+passaporte nº {{PASSAPORTE:GB987654}} emitido em 2024
+---
+Compra aprovada no cartão {{CARTAO:5555-5555-5555-4444}}, valor R$ 89,90.
+---
+SAC {{TELEFONE:(51) 3222-1100}}; ouvidoria 0800 727 2000.
+---
+Telefone fixo: {{TELEFONE:4133224455}}
+---
+meu cel {{TELEFONE:912345678}}
+---
+liga pra mim no {{TELEFONE:99123-4567}}
+---
+CNPJ {{CNPJ:12.ABC.345/01DE-35}}, inscrição estadual isenta
+---
+documento cpf {{CPF:111.111.222-33}} rejeitado pela Receita
+---
+Código de rastreio 11912345678, boleto 52998224725.
+---
+processo 11144477735 distribuído em 05/05/2025
+---
+10.1.2.3 - - [23/Dec/2026:10:31:00 -0300] "GET /clientes?email={{EMAIL:beto@exemplo.org}} HTTP/1.1" 200 512
+---
+panic: runtime error at 0x7ffee4b1c8a0, goroutine 18, pid 20431, ts 1734950000
+---
+{"cliente":{"nome":"{{NOME:Otávio Seixas}}","telefone":"{{TELEFONE:62991234567}}"},"pedido":7781}
+---
+nome,cpf
+{{NOME:Kauane Siqueira}},{{CPF:11144477735}}
+{{NOME:Jurandir Peixoto}},{{CPF:52998224725}}
+---
+Cordialmente,
+{{NOME:Luciana Bastos}}
+Gerente de Contas
+---
+Valeu, {{NOME:Gustavo}}!
+---
+Att.
+{{NOME:Camila}}
+---
+{{NOME:Renan Couto}} e {{NOME:Débora Lins}} assinaram a ata.
+---
+O Tribunal de Justiça de Minas Gerais negou o recurso.
+---
+A Petrobras e a Vale puxaram a alta do Ibovespa.
+---
+O Usuário aceita os Termos de Uso e a Política de Privacidade.
+---
+Santa Catarina teve chuva forte; em Porto Alegre, sol.
+---
+O time do Produto se reúne na Avenida Paulista às quartas.
+---
+Igreja São José e Escola Estadual Machado de Assis ficam fechadas.
+---
+A testemunha {{NOME:Edilson Barros}} confirmou o relato de {{NOME:Tereza Cristina Maia}}.
+---
+responsável: {{NOME:luiz fernando costa}}
+---
+Mora na {{ENDERECO:Rua Tupi, 90}}, {{CIDADE:Curitiba}}.
+---
+python 3.12.1, sha256 3b7e4f0a9d, porta 8080, fila com 12 itens
+---
+pix {{PIX:9f1c2b9e-3d4a-4b5c-8d6e-7f8091a2b3c4}} ou {{EMAIL:pix@loja.com.br}}
+---
+Natural de {{CIDADE:Ilhéus}}, nasceu em {{NASCIMENTO:3 de janeiro de 1975}}.

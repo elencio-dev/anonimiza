@@ -25,6 +25,9 @@ type detector struct {
 	trim func(candidato string) int
 	// accept decides whether the candidate text[i:f] really is personal data.
 	accept func(text string, i, f int) bool
+	// scan replaces all of the above when an expression is not enough.
+	// accepted holds what the detectors before it found.
+	scan func(text string, pos, limit int, accepted []finding) []finding
 }
 
 // sep covers space, dot and hyphen, plus the variants that come from copying out
@@ -34,13 +37,14 @@ const sep = `[ .\-\x{00A0}\x{2011}\x{2013}]`
 const digits = "0123456789"
 
 // The order sets the priority when two patterns compete for the same stretch.
-var detectors = append([]detector{
+var detectors = concat([]detector{
 	{kind: Email, requires: "@",
 		re:     regexp.MustCompile(`[\p{L}\p{M}\p{N}._%+\-]+@(?:[\p{L}\p{N}][\p{L}\p{M}\p{N}\-]*\.)+\p{L}[\p{L}\p{M}]+`),
 		accept: func(string, int, int) bool { return true }},
 	{kind: Pix, requires: "-",
 		re:     regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}`),
 		accept: isolatedAnd(isAlnum, anything)},
+}, announcedDetectors, []detector{
 	cardDetector, // before phones, which could match part of the number
 	{kind: CNPJ, requires: digits,
 		re:     regexp.MustCompile(`[0-9]{2}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[/ ]?[0-9]{4}` + sep + `?[0-9]{2}`),
@@ -51,6 +55,11 @@ var detectors = append([]detector{
 	{kind: CPF, requires: digits,
 		re:     regexp.MustCompile(`[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{2}`),
 		accept: isolatedAnd(isDigit, acceptCPF)},
+	// After the word CPF, the check digits may be wrong.
+	{kind: CPF, requires: digits,
+		re: regexp.MustCompile(`(?i:cpf)(?:/(?i:mf))?` + number +
+			`([0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[ .\-/\x{2011}\x{2013}]?[0-9]{2})`),
+		accept: isolatedAnd(isDigit, anything)},
 	{kind: Phone, requires: digits,
 		re:     regexp.MustCompile(`(?:\+?55` + sep + `?)?(?:\(0?[0-9]{2}\)|0?[0-9]{2})` + sep + `?(?:9` + sep + `?[0-9]{4}|[2-5][0-9]{3})` + sep + `?[0-9]{4}`),
 		accept: acceptPhone},
@@ -58,7 +67,20 @@ var detectors = append([]detector{
 	{kind: Phone, requires: digits,
 		re:     regexp.MustCompile(`9[0-9]{4}[\-\x{2011}\x{2013}][0-9]{4}`),
 		accept: isolatedAnd(isDigit, anything)},
-}, contextDetectors...)
+	// After a word such as "tel", the area code and the hyphen may be missing.
+	{kind: Phone, requires: digits,
+		re: regexp.MustCompile(`(?i:tel(?:efone)?|fone|fixo|celular|cel|whats(?:app)?|zap)(?:[ ](?i:fixo|é))?` + number +
+			`((?:0?[1-9][0-9]` + sep + `?)?9?[2-9][0-9]{3}` + sep + `?[0-9]{4})`),
+		accept: isolatedAnd(isDigit, anything)},
+}, contextDetectors)
+
+func concat(lists ...[]detector) []detector {
+	var all []detector
+	for _, l := range lists {
+		all = append(all, l...)
+	}
+	return all
+}
 
 // knownKinds holds every kind that sessions issue markers for.
 var knownKinds = func() map[Kind]bool {
@@ -69,10 +91,10 @@ var knownKinds = func() map[Kind]bool {
 	return kinds
 }()
 
-func detect(text string, ignored map[Kind]bool, contextual bool) []finding {
-	var accepted []finding
+func detect(text string, s *settings) []finding {
+	accepted := s.custom(text)
 	for _, d := range detectors {
-		if ignored[d.kind] || d.contextual && !contextual {
+		if s.ignored[d.kind] || d.contextual && !s.contextual {
 			continue
 		}
 		if d.requires != "" && !strings.ContainsAny(text, d.requires) {
@@ -82,10 +104,10 @@ func detect(text string, ignored map[Kind]bool, contextual bool) []finding {
 		var found []finding
 		pos := 0
 		for _, a := range accepted {
-			found = d.search(found, text, pos, a.start)
+			found = d.search(found, text, pos, a.start, accepted)
 			pos = a.end
 		}
-		found = d.search(found, text, pos, len(text))
+		found = d.search(found, text, pos, len(text), accepted)
 
 		accepted = append(accepted, found...)
 		sort.Slice(accepted, func(a, b int) bool { return accepted[a].start < accepted[b].start })
@@ -94,7 +116,10 @@ func detect(text string, ignored map[Kind]bool, contextual bool) []finding {
 }
 
 // search appends to found the findings in text[pos:limit].
-func (d detector) search(found []finding, text string, pos, limit int) []finding {
+func (d detector) search(found []finding, text string, pos, limit int, accepted []finding) []finding {
+	if d.scan != nil {
+		return append(found, d.scan(text, pos, limit, accepted)...)
+	}
 	for pos < limit {
 		m := d.re.FindStringSubmatchIndex(text[pos:limit])
 		if m == nil {
@@ -209,6 +234,17 @@ func withoutPrefixes(digits string) (number string, hasCountry bool) {
 	return strings.TrimPrefix(digits, "0"), hasCountry
 }
 
+// reCodeBefore matches words that announce a number that is not a phone.
+var reCodeBefore = regexp.MustCompile(`(?i)(?:pedido|protocolo|processo|nota fiscal|nf-?e?|boleto|rastreio|código|codigo|chamado|` +
+	`fatura|lote|série|serie|order|ticket)(?:[ ]n[º°o]\.?)?["']?[ :=#]{1,3}["']?$`)
+
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
 func acceptPhone(t string, i, f int) bool {
 	if !isolated(t, i, f, isDigit) {
 		return false
@@ -221,6 +257,9 @@ func acceptPhone(t string, i, f int) bool {
 	unformatted := len(d) == f-i
 	d, hasCountry := withoutPrefixes(d)
 	if len(d) < 10 || !strings.Contains(areaCodes, " "+d[:2]+" ") {
+		return false
+	}
+	if unformatted && !hasCountry && reCodeBefore.MatchString(t[max(0, i-40):i]) {
 		return false
 	}
 	// Ten unformatted digits are usually timestamps or codes.

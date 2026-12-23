@@ -43,7 +43,19 @@ const (
 	RG        Kind = "RG"  // state-issued identity card
 	BirthDate Kind = "NASCIMENTO"
 	Card      Kind = "CARTAO"
+	PIS       Kind = "PIS"        // worker's registration, also PASEP and NIS
+	CNH       Kind = "CNH"        // driver's license
+	VoterID   Kind = "TITULO"     // "título de eleitor"
+	Plate     Kind = "PLACA"      // vehicle plate
+	Account   Kind = "CONTA"      // bank branch or account number
+	Passport  Kind = "PASSAPORTE" // Brazilian passport
 )
+
+var allKinds = []Kind{CPF, CNPJ, Email, Phone, Pix, Name, City, Address, CEP, RG, BirthDate, Card,
+	PIS, CNH, VoterID, Plate, Account, Passport}
+
+// Kinds returns every kind that the library can detect on its own.
+func Kinds() []Kind { return append([]Kind(nil), allKinds...) }
 
 // Markers look like [KIND_N], where KIND only has letters from A to Z and N is a
 // number or, in pseudonyms, a hexadecimal code. reMarker only recognizes the
@@ -79,34 +91,17 @@ func repairMarker(match []string) string {
 type Session struct {
 	settings settings // does not change after NewSession
 	mu       sync.RWMutex
-	// stored is a function because fmt does not call Format on copies or
-	// unexported fields, but does not print what a function captures either.
-	stored func() *vault
-	last   map[Kind]int
-	total  map[Kind]int
+	stored   func() *vault // see vault.hidden
+	last     map[Kind]int
+	total    map[Kind]int
 	// reserved holds the numbers above last already written in texts as markers,
 	// which must not be issued.
 	reserved map[literal]bool
 }
 
-type vault struct {
-	byValue  map[datum]string
-	byMarker map[string]string // empty value: known, but not stored
-}
-
-func emptyVault() func() *vault {
-	v := &vault{map[datum]string{}, map[string]string{}}
-	return func() *vault { return v }
-}
-
 type literal struct {
 	kind   Kind
 	number int
-}
-
-type datum struct {
-	kind  Kind
-	value string
 }
 
 // settings is what options change.
@@ -115,6 +110,8 @@ type settings struct {
 	contextual    bool
 	key           Key // empty in sessions with numbered markers
 	withoutValues bool
+	redacted      map[Kind]bool
+	patterns      []pattern
 }
 
 // Option configures a Session when it is created.
@@ -130,9 +127,21 @@ func Ignore(kinds ...Kind) Option {
 	}
 }
 
+// Redact replaces the given kinds with a marker without a number, such as [CARTAO],
+// and does not keep their values: Restore cannot return them, and two cards get the
+// same marker. Use it for data that the answer never needs. Counts reports how many
+// times they were replaced, and not how many distinct values there are.
+func Redact(kinds ...Kind) Option {
+	return func(s *settings) {
+		for _, k := range kinds {
+			s.redacted[k] = true
+		}
+	}
+}
+
 // NewSession creates an empty session.
 func NewSession(options ...Option) *Session {
-	s := &Session{settings: settings{ignored: map[Kind]bool{}}}
+	s := &Session{settings: settings{ignored: map[Kind]bool{}, redacted: map[Kind]bool{}}}
 	for _, o := range options {
 		o(&s.settings)
 	}
@@ -146,7 +155,7 @@ func NewSession(options ...Option) *Session {
 func (s *Session) lock() {
 	s.mu.Lock()
 	if s.last == nil {
-		s.stored = emptyVault()
+		s.stored = newVault().hidden()
 		s.last = map[Kind]int{}
 		s.total = map[Kind]int{}
 		s.reserved = map[literal]bool{}
@@ -159,13 +168,29 @@ func Anonymize(text string, options ...Option) (string, *Session) {
 	return s.Anonymize(text), s
 }
 
+// Finding is a stretch of text with personal data.
+type Finding struct {
+	Kind       Kind
+	Start, End int // positions in bytes, as in text[Start:End]
+}
+
+// Detect returns what Anonymize would replace, in the order of the text, without
+// storing anything.
+func (s *Session) Detect(text string) []Finding {
+	var found []Finding
+	for _, f := range detect(text, &s.settings) {
+		found = append(found, Finding{f.kind, f.start, f.end})
+	}
+	return found
+}
+
 // Anonymize replaces the detected data with markers such as [CPF_1]. Markers that
 // the text already has are kept, and the session does not issue them for other data.
 func (s *Session) Anonymize(text string) string {
 	s.Reserve(text)
 	// Settings do not change, so detection, which is the slow part, does not need
 	// the lock.
-	findings := detect(text, s.settings.ignored, s.settings.contextual)
+	findings := detect(text, &s.settings)
 	if len(findings) == 0 {
 		return text
 	}
@@ -186,11 +211,15 @@ func (s *Session) Anonymize(text string) string {
 }
 
 func (s *Session) marker(k Kind, value string) string {
+	if s.settings.redacted[k] {
+		s.total[k]++
+		return "[" + string(k) + "]"
+	}
 	if s.settings.key.secret != nil {
 		return s.pseudonym(k, value)
 	}
 	v := s.stored()
-	d := datum{k, value}
+	d := v.digest(k, value)
 	if m, ok := v.byValue[d]; ok {
 		return m
 	}
@@ -201,10 +230,8 @@ func (s *Session) marker(k Kind, value string) string {
 			continue
 		}
 		m := formatMarker(string(k), strconv.Itoa(s.last[k]))
-		// strings.Clone avoids keeping the whole text alive in memory.
-		d.value = strings.Clone(value)
 		v.byValue[d] = m
-		v.byMarker[m] = d.value
+		v.byMarker[m] = []byte(value)
 		s.total[k]++
 		return m
 	}
@@ -217,7 +244,7 @@ func (s *Session) pseudonym(k Kind, value string) string {
 		if s.settings.withoutValues {
 			value = ""
 		}
-		v.byMarker[m] = strings.Clone(value)
+		v.byMarker[m] = []byte(value)
 		s.total[k]++
 	}
 	return m
@@ -244,7 +271,7 @@ func (s *Session) Reserve(text string) {
 		digits := m[2] + m[4]
 		n, err := strconv.Atoi(digits)
 		// The rest would never be issued: other names, 01 and numbers already passed.
-		if err == nil && knownKinds[k] && digits[0] != '0' && n > s.last[k] {
+		if err == nil && (knownKinds[k] || s.settings.hasPattern(k)) && digits[0] != '0' && n > s.last[k] {
 			s.reserved[literal{k, n}] = true
 		}
 	}
@@ -253,13 +280,17 @@ func (s *Session) Reserve(text string) {
 // Restore replaces this session's markers with the original values. Unknown
 // markers are left as they are.
 func (s *Session) Restore(text string) string {
-	return s.replace(reMarker, text, func(m string) (string, string) { return m, "" })
+	return s.replace(reMarker, text, false, func(m string) (string, string) { return m, "" })
 }
 
 // RestoreResponse is like Restore, but also recognizes slightly altered markers,
 // such as [cpf 1], \[CPF\_1\] and CPF_1. Use it on text written by an AI.
 func (s *Session) RestoreResponse(text string) string {
-	return s.replace(reAlteredMarker, text, func(m string) (marker, before string) {
+	return s.restoreResponse(text, false)
+}
+
+func (s *Session) restoreResponse(text string, escape bool) string {
+	return s.replace(reAlteredMarker, text, escape, func(m string) (marker, before string) {
 		// A backslash before "[" only belongs to the marker if there is another
 		// before "_" or "]". Otherwise it is part of the text, as in C:\[EMAIL_1].
 		if strings.LastIndex(m, `\`) == 0 {
@@ -270,8 +301,8 @@ func (s *Session) RestoreResponse(text string) string {
 }
 
 // replace restores the stretches matched by re. For each one, read returns the
-// marker and the text to keep before the value.
-func (s *Session) replace(re *regexp.Regexp, text string, read func(string) (marker, before string)) string {
+// marker and the text to keep before the value, which may be escaped to fit in JSON.
+func (s *Session) replace(re *regexp.Regexp, text string, escape bool, read func(string) (marker, before string)) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if s.stored == nil { // nothing was anonymized
@@ -280,7 +311,10 @@ func (s *Session) replace(re *regexp.Regexp, text string, read func(string) (mar
 	v := s.stored()
 	return re.ReplaceAllStringFunc(text, func(m string) string {
 		marker, before := read(m)
-		if value := v.byMarker[marker]; value != "" {
+		if value := string(v.byMarker[marker]); value != "" {
+			if escape {
+				value = escapeJSON(value)
+			}
 			return before + value
 		}
 		return m
@@ -304,11 +338,13 @@ func (s *Session) Counts() map[Kind]int {
 // With WithKey, the marker depends on the data: if the same data is anonymized
 // again, its earlier markers can be restored again.
 //
-// Memory is freed by the garbage collector, without being overwritten.
+// The memory of the values is overwritten. This does not reach the texts given to or
+// returned by the session, which belong to the application.
 func (s *Session) Discard() {
 	s.lock()
 	defer s.mu.Unlock()
-	s.stored = emptyVault()
+	s.stored().erase()
+	s.stored = newVault().hidden()
 	s.total = map[Kind]int{}
 }
 

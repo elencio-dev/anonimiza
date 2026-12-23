@@ -1,0 +1,111 @@
+Bom dia, meu nome é {{NOME:Marcela Brandão}} e quero a segunda via do boleto. CPF {{CPF:529.982.247-25}}.
+---
+oi, aqui é o {{NOME:rafael}}, meu cpf é {{CPF:52998224725}} e o zap {{TELEFONE:11987654321}}
+---
+Falei com a {{NOME:Juliana}} ontem e ela prometeu retorno até sexta.
+---
+o cliente {{NOME:joão da silva}} não respondeu o e-mail {{EMAIL:joao.silva@exemplo.com.br}}
+---
+Prezada {{NOME:Dona Lurdes}}, seu pedido 48213377 saiu para entrega.
+---
+Paciente {{NOME:Antônia Ferreira Lemos}}, {{NASCIMENTO:12/03/1957}}, hipertensa, em uso de losartana 50 mg.
+---
+Paciente: {{NOME:Osvaldo Teixeira}}
+DN: {{NASCIMENTO:05/11/1949}}
+Convênio: Vida Mais
+Médica: Dra. {{NOME:Helena Prates}}
+---
+Evolução: paciente refere dor há 3 dias. PA 130x80, FC 88, SatO2 97%.
+---
+Eu, {{NOME:Cleonice Barreto}}, brasileira, casada, portadora do RG {{RG:12.345.678-9}} e do CPF {{CPF:111.444.777-35}}, residente na {{ENDERECO:Rua das Acácias, 215, apto 32}}, {{CIDADE:Campinas}}/SP, declaro que li o contrato.
+---
+CONTRATANTE: {{NOME:MARCOS VINÍCIUS DUARTE}}, inscrito no CPF sob o nº {{CPF:529.982.247-25}}.
+---
+O locatário se obriga a pagar R$ 1.850,00 até o dia 5 de cada mês, conforme a cláusula 3.2.
+---
+Entregar na {{ENDERECO:Avenida Getúlio Vargas, 1200, bloco B}}, bairro Funcionários, {{CIDADE:Belo Horizonte}} - MG, CEP {{CEP:30112-021}}
+---
+entrega: {{ENDERECO:rua sete de setembro, 45}}, centro
+---
+Rodovia BR-116, km 32, sentido sul: trecho em obras.
+---
+Meu endereço mudou para {{ENDERECO:Travessa Boa Vista, 18}}, {{CIDADE:Olinda}}/PE.
+---
+Moro em {{CIDADE:Juiz de Fora}} e trabalho em {{CIDADE:Petrópolis}}.
+---
+PIS {{PIS:120.56789.01-6}} do funcionário {{NOME:Edvaldo Nunes}}, matrícula 88213.
+---
+CNH {{CNH:02650306461}}, categoria B, validade 10/2029.
+---
+Título de eleitor: {{TITULO:1234 5678 0140}}, zona 101, seção 0033.
+---
+Veículo placa {{PLACA:ABC1D23}}, cor prata, sinistro 2026/004512.
+---
+placa: {{PLACA:KLM-4821}} multa no valor de R$ 195,23
+---
+Depósito na agência {{CONTA:1234-5}}, conta {{CONTA:98765-4}}, favorecida {{NOME:Sônia Matos}}.
+---
+Passaporte {{PASSAPORTE:FZ123456}}, voo LA8070, assento 12C.
+---
+cartão {{CARTAO:4111 1111 1111 1111}} recusado, tente outro
+---
+Ligue {{TELEFONE:(21) 3333-4444}} ou 0800 123 4567.
+---
+tel {{TELEFONE:1133334444}}
+---
+celular: {{TELEFONE:987654321}}
+---
+whatsapp {{TELEFONE:98765-4321}}
+---
+cpf: {{CPF:529 982 247 25}} / cnpj da empresa {{CNPJ:11.222.333/0001-81}}
+---
+CPF {{CPF:12345678900}} não consta na base
+---
+Pedido 98765432100 separado, nota fiscal 11987654321 emitida.
+---
+protocolo 52998224725 aberto em 23/12/2026 às 10:31
+---
+2026-12-23T10:31:00Z INFO user={{EMAIL:ana.p@exemplo.com}} ip=10.0.0.12 status=200 dur=35ms
+---
+2026-12-23T10:31:02Z ERROR trace=6f1c2b9e3d4a4b5c8d6e7f8091a2b3c4 order=1734950000123 retry=3
+---
+{"nome":"{{NOME:Zuleica Prado}}","cpf":"{{CPF:52998224725}}","total":199.9,"itens":3}
+---
+nome;cidade;telefone
+{{NOME:Thaynara Vasconcelos}};{{CIDADE:Sorocaba}};{{TELEFONE:15998765432}}
+{{NOME:Wesley Pacheco}};{{CIDADE:Santos}};{{TELEFONE:13998761234}}
+---
+Atenciosamente,
+{{NOME:Ricardo Moraes}}
+Diretor Comercial
+---
+Obrigada, {{NOME:Patrícia}}!
+---
+Abs,
+{{NOME:Tiago}}
+---
+{{NOME:Pedro Henrique Alves}} pediu cancelamento ontem.
+---
+A Prefeitura de São Paulo publicou o edital no Diário Oficial.
+---
+O Banco Central manteve a Selic; o Itaú e o Bradesco seguiram.
+---
+O Cliente deve ler o Contrato de Prestação de Serviços antes de assinar.
+---
+Maria Fumaça é o passeio mais vendido do Parque Ibirapuera.
+---
+Reunião na Sala São Pedro às 14h com o time de Produto.
+---
+Hospital Santa Marcelina e Colégio Dom Pedro II são parceiros.
+---
+O autor {{NOME:Genivaldo Queiroz}} ajuizou ação contra a ré {{NOME:Lucimara Bittencourt}}.
+---
+Nome do responsável: {{NOME:ana paula rocha}}
+---
+Resido na {{ENDERECO:Alameda Santos, 700}}, {{CIDADE:São Paulo}}.
+---
+versão 1.24.3, commit 9fceb02d0ae598e95dc970b74767f19372d61af8, build 20261223103100
+---
+Chave pix: {{PIX:123e4567-e89b-42d3-a456-426614174000}} ou {{TELEFONE:+55 85 99876-5432}}
+---
+Nasci em {{NASCIMENTO:7 de abril de 1992}}, em {{CIDADE:Caruaru}}.

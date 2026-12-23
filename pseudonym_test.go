@@ -39,6 +39,12 @@ func TestKnownPseudonyms(t *testing.T) {
 		{"nascimento: 1/2/1990", "1/2/1990", "[NASCIMENTO_C6D755432E283380]"},
 		{"nascimento: 1º de fevereiro de 1990", "1º de fevereiro de 1990", "[NASCIMENTO_C6D755432E283380]"},
 		{"4111 1111 1111 1111", "4111 1111 1111 1111", "[CARTAO_49272E6C8081CE2C]"},
+		{"PIS 120.56789.01-6", "120.56789.01-6", "[PIS_90F9F947B3C678F1]"},
+		{"CNH 02650306461", "02650306461", "[CNH_5FCC25F77D53D67E]"},
+		{"Título de eleitor 1234 5678 0140", "1234 5678 0140", "[TITULO_741479A247F4AC13]"},
+		{"placa klm-4821", "klm-4821", "[PLACA_881AA8E996614616]"},
+		{"conta 98765-4", "98765-4", "[CONTA_3603916138537AB2]"},
+		{"passaporte fz123456", "fz123456", "[PASSAPORTE_1C15108ACEECF2C0]"},
 	} {
 		got, s := Anonymize(c.text, WithKey(key), WithContextDetection())
 		if want := strings.Replace(c.text, c.value, c.marker, 1); got != want {
