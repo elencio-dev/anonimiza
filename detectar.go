@@ -1,0 +1,179 @@
+package anonimiza
+
+import (
+	"regexp"
+	"sort"
+	"strings"
+)
+
+type achado struct {
+	tipo        Tipo
+	inicio, fim int
+}
+
+type detector struct {
+	tipo Tipo
+	re   *regexp.Regexp
+	// aceita decide se o candidato texto[i:f] é mesmo um dado pessoal.
+	aceita func(texto string, i, f int) bool
+}
+
+// sep cobre espaço, ponto e hífen, além das variantes que surgem ao copiar
+// de mensageiros e editores (espaço rígido, hífen rígido e travessão curto).
+const sep = `[ .\-\x{00A0}\x{2011}\x{2013}]`
+
+// A ordem define a prioridade quando dois padrões disputam o mesmo trecho.
+var detectores = []detector{
+	{Email, regexp.MustCompile(`[\p{L}\p{N}._%+\-]+@(?:[\p{L}\p{N}][\p{L}\p{N}\-]*\.)+\p{L}{2,}`),
+		func(string, int, int) bool { return true }},
+	{Pix, regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}`),
+		func(t string, i, f int) bool { return isolado(t, i, f, alfanumerico) }},
+	{CNPJ, regexp.MustCompile(`[0-9]{2}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}[/ ]?[0-9]{4}` + sep + `?[0-9]{2}`),
+		func(t string, i, f int) bool { return isolado(t, i, f, digito) && aceitaCNPJ(t[i:f]) }},
+	{CNPJ, regexp.MustCompile(`[0-9A-Za-z]{2}\.?[0-9A-Za-z]{3}\.?[0-9A-Za-z]{3}/?[0-9A-Za-z]{4}-?[0-9]{2}`),
+		func(t string, i, f int) bool { return isolado(t, i, f, alfanumerico) && aceitaCNPJ(t[i:f]) }},
+	{CPF, regexp.MustCompile(`[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{3}` + sep + `?[0-9]{2}`),
+		func(t string, i, f int) bool { return isolado(t, i, f, digito) && aceitaCPF(t[i:f]) }},
+	{Telefone, regexp.MustCompile(`(?:\+?55` + sep + `?)?(?:\(0?[0-9]{2}\)|0?[0-9]{2})` + sep + `?(?:9` + sep + `?[0-9]{4}|[2-5][0-9]{3})` + sep + `?[0-9]{4}`),
+		aceitaTelefone},
+	// Celular sem DDD: só com hífen, para não confundir com outros números.
+	{Telefone, regexp.MustCompile(`9[0-9]{4}[\-\x{2011}\x{2013}][0-9]{4}`),
+		func(t string, i, f int) bool { return isolado(t, i, f, digito) }},
+}
+
+func detectar(texto string, ignorados map[Tipo]bool) []achado {
+	var aceitos []achado
+	for _, d := range detectores {
+		if ignorados[d.tipo] {
+			continue
+		}
+		aceitos = append(aceitos, d.procurar(texto, aceitos)...)
+		sort.Slice(aceitos, func(a, b int) bool { return aceitos[a].inicio < aceitos[b].inicio })
+	}
+	return aceitos
+}
+
+// procurar busca nos trechos livres entre os achados de maior prioridade.
+func (d detector) procurar(texto string, ocupados []achado) []achado {
+	var novos []achado
+	pos := 0
+	for n := 0; n <= len(ocupados); n++ {
+		limite := len(texto)
+		if n < len(ocupados) {
+			limite = ocupados[n].inicio
+		}
+		for pos < limite {
+			m := d.re.FindStringIndex(texto[pos:limite])
+			if m == nil {
+				break
+			}
+			i, f := pos+m[0], pos+m[1]
+			if d.aceita(texto, i, f) {
+				novos = append(novos, achado{d.tipo, i, f})
+				pos = f
+			} else {
+				pos = i + 1 // todo candidato recusável começa com um byte ASCII
+			}
+		}
+		if n < len(ocupados) {
+			pos = ocupados[n].fim
+		}
+	}
+	return novos
+}
+
+func digito(c byte) bool { return c >= '0' && c <= '9' }
+
+func alfanumerico(c byte) bool {
+	return digito(c) || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= 0x80
+}
+
+// isolado informa se o trecho não está colado a caracteres da classe dada.
+func isolado(t string, i, f int, classe func(byte) bool) bool {
+	return (i == 0 || !classe(t[i-1])) && (f == len(t) || !classe(t[f]))
+}
+
+func somente(s string, classe func(byte) bool) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if classe(s[i]) {
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
+func todosIguais(s string) bool { return strings.Count(s, s[:1]) == len(s) }
+
+var (
+	reMascaraCPF  = regexp.MustCompile(`^[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}$`)
+	reMascaraCNPJ = regexp.MustCompile(`^[0-9A-Za-z]{2}\.[0-9A-Za-z]{3}\.[0-9A-Za-z]{3}/[0-9A-Za-z]{4}-[0-9]{2}$`)
+)
+
+// Com a máscara completa, o dado é ocultado mesmo com dígito errado: um CPF com
+// erro de digitação ainda pode identificar alguém.
+func aceitaCPF(s string) bool {
+	return reMascaraCPF.MatchString(s) || cpfValido(somente(s, digito))
+}
+
+func aceitaCNPJ(s string) bool {
+	if reMascaraCNPJ.MatchString(s) {
+		return true
+	}
+	asciiAlfanum := func(c byte) bool { return c < 0x80 && alfanumerico(c) }
+	return cnpjValido(strings.ToUpper(somente(s, asciiAlfanum)))
+}
+
+func cpfValido(s string) bool {
+	return len(s) == 11 && !todosIguais(s) &&
+		s[9] == verificador(s[:9], 11) && s[10] == verificador(s[:10], 11)
+}
+
+// cnpjValido aceita o formato numérico e o alfanumérico. Nos dois, cada
+// caractere vale seu código ASCII menos 48.
+func cnpjValido(s string) bool {
+	return len(s) == 14 && !todosIguais(s) &&
+		s[12] == verificador(s[:12], 9) && s[13] == verificador(s[:13], 9)
+}
+
+// verificador calcula o dígito módulo 11, com pesos crescentes da direita para
+// a esquerda a partir de 2, reiniciando depois de pesoMax.
+func verificador(s string, pesoMax int) byte {
+	soma, peso := 0, 2
+	for i := len(s) - 1; i >= 0; i-- {
+		soma += int(s[i]-'0') * peso
+		if peso++; peso > pesoMax {
+			peso = 2
+		}
+	}
+	if r := soma % 11; r >= 2 {
+		return byte('0' + 11 - r)
+	}
+	return '0'
+}
+
+const ddds = " 11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 " +
+	"41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 " +
+	"71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99 "
+
+func aceitaTelefone(t string, i, f int) bool {
+	if !isolado(t, i, f, digito) {
+		return false
+	}
+	// Parte decimal de um número, como 0.11987654321.
+	if i >= 2 && t[i-1] == '.' && digito(t[i-2]) {
+		return false
+	}
+	d := somente(t[i:f], digito)
+	temPais := len(d) >= 12 && strings.HasPrefix(d, "55")
+	if temPais {
+		d = d[2:]
+	}
+	d = strings.TrimPrefix(d, "0")
+	if len(d) < 10 || !strings.Contains(ddds, " "+d[:2]+" ") {
+		return false
+	}
+	// Dez dígitos sem formatação costumam ser timestamps ou códigos.
+	semFormato := len(somente(t[i:f], digito)) == f-i
+	return len(d) == 11 || temPais || !semFormato
+}

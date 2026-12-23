@@ -1,0 +1,163 @@
+// Package anonimiza troca dados pessoais brasileiros por marcadores
+// reversíveis, sem acessar a rede.
+//
+//	seguro, sessao := anonimiza.Anonimizar("CPF 529.982.247-25")
+//	// seguro == "CPF [CPF_1]"
+//	original := sessao.Reverter(seguro)
+//
+// A detecção usa padrões e dígitos verificadores. Ela reduz o risco de
+// vazamento, mas não garante a remoção de todos os dados pessoais.
+package anonimiza
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+	"sync"
+)
+
+// Tipo identifica a categoria de um dado pessoal.
+type Tipo string
+
+const (
+	CPF      Tipo = "CPF"
+	CNPJ     Tipo = "CNPJ"
+	Email    Tipo = "EMAIL"
+	Telefone Tipo = "TELEFONE"
+	// Pix é a chave Pix aleatória (UUID v4). As demais chaves Pix são
+	// detectadas como CPF, CNPJ, Email ou Telefone.
+	Pix Tipo = "PIX"
+)
+
+var reMarcador = regexp.MustCompile(`\[(?:CPF|CNPJ|EMAIL|TELEFONE|PIX)_[0-9]+\]`)
+
+// Sessao guarda, somente em memória, a relação entre marcadores e valores.
+// Use a mesma sessão em uma conversa para que um valor repetido receba sempre
+// o mesmo marcador. É segura para uso concorrente.
+type Sessao struct {
+	mu          sync.RWMutex
+	ignorados   map[Tipo]bool
+	porValor    map[chave]string
+	porMarcador map[string]string
+	ultimo      map[Tipo]int
+	total       map[Tipo]int
+}
+
+type chave struct {
+	tipo  Tipo
+	valor string
+}
+
+// Opcao configura uma Sessao.
+type Opcao func(*Sessao)
+
+// Ignorar desliga a detecção dos tipos informados. Ignorar(Pix) é útil em logs
+// que usam UUID v4 como identificador de requisição.
+func Ignorar(tipos ...Tipo) Opcao {
+	return func(s *Sessao) {
+		for _, t := range tipos {
+			s.ignorados[t] = true
+		}
+	}
+}
+
+// NovaSessao cria uma sessão vazia.
+func NovaSessao(opcoes ...Opcao) *Sessao {
+	s := &Sessao{
+		ignorados:   map[Tipo]bool{},
+		porValor:    map[chave]string{},
+		porMarcador: map[string]string{},
+		ultimo:      map[Tipo]int{},
+		total:       map[Tipo]int{},
+	}
+	for _, o := range opcoes {
+		o(s)
+	}
+	return s
+}
+
+// Anonimizar processa um texto em uma sessão nova.
+func Anonimizar(texto string, opcoes ...Opcao) (string, *Sessao) {
+	s := NovaSessao(opcoes...)
+	return s.Anonimizar(texto), s
+}
+
+// Anonimizar troca os dados detectados por marcadores como [CPF_1].
+func (s *Sessao) Anonimizar(texto string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	achados := detectar(texto, s.ignorados)
+	if len(achados) == 0 {
+		return texto
+	}
+
+	// Marcadores já escritos no texto não podem ser reutilizados.
+	reservados := map[string]bool{}
+	for _, m := range reMarcador.FindAllString(texto, -1) {
+		reservados[m] = true
+	}
+
+	var b strings.Builder
+	pos := 0
+	for _, a := range achados {
+		b.WriteString(texto[pos:a.inicio])
+		b.WriteString(s.marcador(a.tipo, texto[a.inicio:a.fim], reservados))
+		pos = a.fim
+	}
+	b.WriteString(texto[pos:])
+	return b.String()
+}
+
+func (s *Sessao) marcador(t Tipo, valor string, reservados map[string]bool) string {
+	k := chave{t, valor}
+	if m, ok := s.porValor[k]; ok {
+		return m
+	}
+	for {
+		s.ultimo[t]++
+		m := fmt.Sprintf("[%s_%d]", t, s.ultimo[t])
+		if reservados[m] {
+			continue
+		}
+		// strings.Clone evita manter o texto inteiro vivo na memória.
+		k.valor = strings.Clone(valor)
+		s.porValor[k] = m
+		s.porMarcador[m] = k.valor
+		s.total[t]++
+		return m
+	}
+}
+
+// Reverter troca os marcadores desta sessão pelos valores originais.
+// Marcadores desconhecidos permanecem como estão.
+func (s *Sessao) Reverter(texto string) string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return reMarcador.ReplaceAllStringFunc(texto, func(m string) string {
+		if v, ok := s.porMarcador[m]; ok {
+			return v
+		}
+		return m
+	})
+}
+
+// Contagem informa quantos valores distintos de cada tipo foram encontrados.
+func (s *Sessao) Contagem() map[Tipo]int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	c := make(map[Tipo]int, len(s.total))
+	for t, n := range s.total {
+		c[t] = n
+	}
+	return c
+}
+
+// Format impede que os valores originais apareçam em logs com o pacote fmt.
+func (s *Sessao) Format(f fmt.State, _ rune) {
+	if s == nil {
+		fmt.Fprint(f, "anonimiza.Sessao(nil)")
+		return
+	}
+	fmt.Fprintf(f, "anonimiza.Sessao%v", s.Contagem())
+}
