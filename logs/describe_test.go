@@ -8,9 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"math/big"
 	"net"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -96,3 +98,44 @@ func TestErrorsThatPanic(t *testing.T) {
 type brokenError struct{}
 
 func (brokenError) Error() string { panic(cpf) }
+
+type level uint8
+
+func (l level) String() string { return [...]string{"LOW", "MID", "HIGH"}[l] }
+
+func TestBytesThatAreNotText(t *testing.T) {
+	var utf16 []byte
+	for _, c := range []byte(cpf) {
+		utf16 = append(utf16, c, 0)
+	}
+	for _, tt := range []struct {
+		value any
+		want  string
+	}{
+		{utf16, "(36 bytes)"}, // valid UTF-8, but detection cannot read it
+		{[]uint8{1, 2, 3}, "(3 bytes)"},
+		{[]level{0, 2}, "[LOW HIGH]"},
+		{struct{ L []level }{[]level{0, 2}}, "{L:[LOW HIGH]}"},
+		{map[float64][]byte{math.NaN(): []byte("a\tb\r\n")}, "map[NaN:a\tb\r\n]"},
+	} {
+		if got := describe(tt.value); got != tt.want {
+			t.Errorf("got %q, want %q", got, tt.want)
+		}
+	}
+}
+
+// Who sends a JSON chooses its depth, so copying the inner levels at each one would
+// let a small text hang the application.
+func TestDescribeDeepMap(t *testing.T) {
+	var v any = []byte("a")
+	for i := 0; i < 8_000; i++ {
+		v = map[string]any{"k": v}
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	describe(v)
+	runtime.ReadMemStats(&after)
+	if used := after.TotalAlloc - before.TotalAlloc; used > 32<<20 {
+		t.Errorf("%d MiB for 8,000 levels", used>>20)
+	}
+}

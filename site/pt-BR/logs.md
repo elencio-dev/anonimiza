@@ -8,7 +8,7 @@ slog.Info("pagamento recusado", "cliente", "ana@x.com.br")
 // "msg":"pagamento recusado","cliente":"[EMAIL_1]"
 ```
 
-As mensagens e os atributos são examinados; os nomes dos atributos, não. Bytes, como em `[]byte` e `json.RawMessage`, são examinados e escritos como texto, ou só com o tamanho se não forem UTF-8: não registre segredos neles. Listas de `rune` ou `uint16` ainda são escritas como números. Os valores originais não são guardados.
+As mensagens e os atributos são examinados; os nomes dos atributos, não. Bytes, como em `[]byte` e `json.RawMessage`, são examinados e escritos como texto, ou só com o tamanho se não forem texto em UTF-8: não registre segredos neles. Listas de `rune` ou `uint16` e um `slog.Attr` dentro de uma lista ainda são escritos como números. Os valores originais não são guardados.
 
 Os marcadores só distinguem os dados do mesmo registro. Para acompanhar a mesma pessoa ao longo do log, use uma [chave](pseudonyms.md):
 

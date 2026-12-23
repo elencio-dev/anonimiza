@@ -3,10 +3,12 @@
 package logs
 
 import (
+	"bytes"
 	"fmt"
 	"reflect"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -88,7 +90,7 @@ func (d *describer) write(out *strings.Builder, v reflect.Value, top bool) {
 		}
 		out.WriteByte('}')
 	case reflect.Array, reflect.Slice:
-		if v.Type().Elem().Kind() == reflect.Uint8 {
+		if e := v.Type().Elem(); e.Kind() == reflect.Uint8 && e.NumMethod() == 0 { // not a list of constants with names
 			d.bytes(out, v)
 			return
 		}
@@ -108,16 +110,26 @@ func (d *describer) write(out *strings.Builder, v reflect.Value, top bool) {
 		if !d.enter(out, v) {
 			return
 		}
-		var entries []string
-		for _, k := range v.MapKeys() {
-			var entry strings.Builder
-			d.write(&entry, k, false)
-			entry.WriteByte(':')
-			d.write(&entry, v.MapIndex(k), false)
-			entries = append(entries, entry.String())
+		type entry struct {
+			key   string
+			value reflect.Value
 		}
-		sort.Strings(entries)
-		out.WriteString("map[" + strings.Join(entries, " ") + "]")
+		var entries []entry
+		for i := v.MapRange(); i.Next(); { // MapIndex does not find NaN
+			var key strings.Builder
+			d.write(&key, i.Key(), false)
+			entries = append(entries, entry{key.String(), i.Value()})
+		}
+		sort.Slice(entries, func(a, b int) bool { return entries[a].key < entries[b].key })
+		out.WriteString("map[")
+		for i, e := range entries {
+			if i > 0 {
+				out.WriteByte(' ')
+			}
+			out.WriteString(e.key + ":")
+			d.write(out, e.value, false)
+		}
+		out.WriteByte(']')
 		d.leave(v)
 	default:
 		fmt.Fprintf(out, "%+v", v)
@@ -130,7 +142,7 @@ func (d *describer) bytes(out *strings.Builder, v reflect.Value) {
 	for i := range b {
 		b[i] = byte(v.Index(i).Uint())
 	}
-	if utf8.Valid(b) {
+	if utf8.Valid(b) && bytes.IndexFunc(b, notText) < 0 {
 		out.Write(b)
 	} else {
 		fmt.Fprintf(out, "(%d bytes)", len(b))
@@ -153,3 +165,5 @@ func (d *describer) leave(v reflect.Value) {
 		delete(d.active, visit{v.Pointer(), v.Len(), v.Type()})
 	}
 }
+
+func notText(r rune) bool { return unicode.IsControl(r) && r != '\n' && r != '\r' && r != '\t' }
