@@ -13,7 +13,12 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
 	os=${target%/*} arch=${target#*/}
 	name=anonimiza_${version#v}_${os}_${arch}
 	mkdir "$work/$name"
-	CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$work/$name/$binary" ./cmd/anonimiza
+	extension=
+	if [ "$os" = windows ]; then extension=.exe; fi
+	for command in anonimiza anonimiza-proxy; do
+		CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
+			-o "$work/$name/$command$extension" "./cmd/$command"
+	done
 	cp LICENSE README.md README.pt-BR.md "$work/$name/"
 	if [ "$os" = windows ]; then
 		(cd "$work" && zip -qr "$out/$name.zip" "$name")

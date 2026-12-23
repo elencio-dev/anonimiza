@@ -18,6 +18,7 @@ func TestNumbersAfterWords(t *testing.T) {
 		"celular: 987654321":                    "celular: [TELEFONE_1]",
 		"telefone fixo 3333-4444":               "telefone fixo [TELEFONE_1]",
 		"pedido 11987654321":                    "pedido 11987654321",
+		"conf: 11987654321":                     "conf: [TELEFONE_1]",
 		"Código de rastreio 11912345678":        "Código de rastreio 11912345678",
 		"pedido do cliente, ligar 11987654321":  "pedido do cliente, ligar [TELEFONE_1]",
 		"protocolo (11) 98765-4321":             "protocolo [TELEFONE_1]",

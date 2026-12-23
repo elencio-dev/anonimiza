@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -46,6 +47,8 @@ func TestStrict(t *testing.T) {
 		{"http://x/?email=ana@x.com", "{}", protect.ErrPersonalDataInURL},
 		{"http://x/?telefone=1133334444", "{}", protect.ErrPersonalDataInURL},
 		{"http://x/clientes/529.982.247-25", "{}", protect.ErrPersonalDataInURL},
+		{"http://x/?q=ana@x.com;b=1", "{}", protect.ErrPersonalDataInURL},
+		{"http://x/?q=ana%40x.com&b=%zz", "{}", protect.ErrPersonalDataInURL},
 		{"http://x/", `{"data":"` + file + `"}`, protect.ErrEmbeddedFile},
 		{"http://x/", `{"url":"data:image/png;base64,` + file + `"}`, protect.ErrEmbeddedFile},
 		{"http://x/", `{"arguments":"{\"data\":\"` + file + `\"}"}`, protect.ErrEmbeddedFile},
@@ -96,6 +99,26 @@ func TestMaxBytes(t *testing.T) {
 	}
 	if b, err := io.ReadAll(resp.Body); err != protect.ErrTooLarge || string(b) != "data: 1\n\n" {
 		t.Errorf("stream: %q, %v", b, err)
+	}
+}
+
+func TestLargestMaxBytes(t *testing.T) {
+	resp, err := post(&protect.Transport{Base: echoBase{}, MaxBytes: math.MaxInt64}, "http://x/", `{"a":"ana@x.com"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := io.ReadAll(resp.Body); string(b) != `{"a":"ana@x.com"}` {
+		t.Errorf("got %s", b)
+	}
+}
+
+// What goes through a WebSocket cannot be examined.
+func TestUpgradeIsNotSent(t *testing.T) {
+	req, _ := http.NewRequest("GET", "http://x/v1/realtime", nil)
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+	if _, err := (&protect.Transport{Base: notSent(t)}).RoundTrip(req); err != protect.ErrNotInspectable {
+		t.Errorf("error %v", err)
 	}
 }
 

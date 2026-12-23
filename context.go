@@ -30,6 +30,7 @@ const (
 	// new line. Otherwise, the next word just starts another sentence.
 	nameTrigger = `(?:(?i:sra?|dra?)\.?[ \t\x{00A0}]{1,3}|` +
 		`(?i:nome(?:[ _]?completo)?|atenciosamente|cordialmente)[.,]?\s{1,3}|` +
+		`(?m:^[ \t]{0,8})(?:` + nameWords + `)[ \t]{0,3}:?[ \t]{0,3}\r?\n[ \t]{0,8}|` + // label above the value
 		`(?:` + nameWords + `)(?:` + label + `|,?` + space + `))`
 
 	nameWords = `(?i:nome(?:[ _]?completo)?|nome d[oa] [\p{L}]{3,20}|autora?|ré|réu|testemunha|contratante|contratad[oa]|locat[áa]ri[oa]|` +
@@ -52,7 +53,8 @@ const (
 		`(?:,[ ]{0,2}|[ ](?i:n[º°o]\.?|número)[ ]?)(?i:n[º°o]?\.?[ ]?)?[0-9]{1,6}\b` +
 		`(?:[ ,\-]{1,3}(?i:apto|apartamento|ap|bloco|bl|casa|sala|conjunto|cj|lote|quadra)\.?[ ]?(?:[0-9]{1,5}[A-Za-z]?|[A-Za-z])\b){0,3}`
 
-	state = `(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b`
+	// PA before a number is blood pressure.
+	state = `(?:(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b|PA(?:$|[^\p{L}\p{N} :]| [^0-9]|:? ?$))`
 
 	rgNumber = `(?i:rg|registro geral|identidade)["']?\s{0,3}(?i:n[º°o]?\.?)?\s{0,3}[:=]?\s{0,3}["']?` +
 		`((?:[A-Z]{2}[\- ]?)?[0-9]{1,3}\.?[0-9]{3}\.?[0-9]{3}(?:-?[0-9Xx])?)`
@@ -71,7 +73,7 @@ var announcedDetectors = []detector{
 	announcedBy(VoterID, `(?:título|titulo)(?: de eleitor| eleitoral)`, `[0-9]{4}[ .]?[0-9]{4}[ .]?[0-9]{4}`),
 	announcedBy(Plate, `placas?`, `(?i:[a-z]{3})[\- ]?[0-9][0-9A-Ja-j][0-9]{2}`),
 	announcedBy(Account, `(?:agência|agencia|ag\.?|conta(?:[ \-]corrente|[ \-]poupança)?|c/c|cc|poupança)`,
-		`[0-9]{1,12}-[0-9Xx]|[0-9]{4,12}`),
+		`[0-9]{1,3}(?:\.[0-9]{3}){1,3}-[0-9Xx]|[0-9]{1,12}-[0-9Xx]|[0-9]{4,12}`),
 	announcedBy(Passport, `passaporte`, `(?i:[a-z]{2})[0-9]{6}`),
 }
 

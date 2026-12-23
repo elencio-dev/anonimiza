@@ -245,7 +245,7 @@ func comesAfter(re *regexp.Regexp, t string, i int) bool {
 }
 
 // reCodeBefore matches words that announce a number that is not a phone.
-var reCodeBefore = regexp.MustCompile(`(?i)(?:pedido|protocolo|processo|nota fiscal|nf-?e?|boleto|rastreio|código|codigo|chamado|` +
+var reCodeBefore = regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])(?:pedido|protocolo|processo|nota fiscal|nf-?e?|boleto|rastreio|código|codigo|chamado|` +
 	`fatura|lote|série|serie|order|ticket)(?:[ ]n[º°o]\.?)?["']?[ :=#]{1,3}["']?$`)
 
 func max(a, b int) int {

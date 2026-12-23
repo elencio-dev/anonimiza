@@ -14,16 +14,20 @@ import (
 type handler struct {
 	next    slog.Handler
 	options []anonimiza.Option
+	// used has the attributes of WithAttrs already anonymized. Their markers are not
+	// issued again in a record, where they would seem to be the same person.
+	used string
 }
 
 // NewHandler returns a handler that anonymizes messages and attributes before next
 // receives them. The original values are not kept: each record is anonymized in a
-// session of its own.
+// session of its own. The names of the attributes are not examined.
 //
-// Use anonimiza.WithKey to give the same data the same marker in all records.
+// Markers only distinguish the data in the same record. Use anonimiza.WithKey to give
+// the same data the same marker in all of them.
 func NewHandler(next slog.Handler, options ...anonimiza.Option) slog.Handler {
 	anonimiza.NewSession(options...) // panics now if the options are not valid
-	return &handler{next, append([]anonimiza.Option(nil), options...)}
+	return &handler{next: next, options: append([]anonimiza.Option(nil), options...)}
 }
 
 func (h *handler) Enabled(ctx context.Context, l slog.Level) bool { return h.next.Enabled(ctx, l) }
@@ -31,6 +35,7 @@ func (h *handler) Enabled(ctx context.Context, l slog.Level) bool { return h.nex
 func (h *handler) Handle(ctx context.Context, r slog.Record) error {
 	s := anonimiza.NewSession(h.options...)
 	defer s.Discard()
+	s.Reserve(h.used)
 	clean := slog.NewRecord(r.Time, r.Level, s.Anonymize(r.Message), r.PC)
 	r.Attrs(func(a slog.Attr) bool {
 		clean.AddAttrs(anonymize(s, a))
@@ -42,15 +47,18 @@ func (h *handler) Handle(ctx context.Context, r slog.Record) error {
 func (h *handler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	s := anonimiza.NewSession(h.options...)
 	defer s.Discard()
+	s.Reserve(h.used)
+	used := h.used
 	clean := make([]slog.Attr, len(attrs))
 	for i, a := range attrs {
 		clean[i] = anonymize(s, a)
+		used += " " + clean[i].Value.String()
 	}
-	return &handler{h.next.WithAttrs(clean), h.options}
+	return &handler{h.next.WithAttrs(clean), h.options, used}
 }
 
 func (h *handler) WithGroup(name string) slog.Handler {
-	return &handler{h.next.WithGroup(name), h.options}
+	return &handler{h.next.WithGroup(name), h.options, h.used}
 }
 
 func anonymize(s *anonimiza.Session, a slog.Attr) slog.Attr {

@@ -50,7 +50,9 @@ func TestHandler(t *testing.T) {
 		"struct":         {func(l *slog.Logger) { l.Info("m", "c", client{"Ana", "529.982.247-25"}) }, `{"level":"INFO","msg":"m","c":"{Name:Ana CPF:[CPF_1]}"}`},
 		"lazy value":     {func(l *slog.Logger) { l.Info("m", "e", lazy(email)) }, `{"level":"INFO","msg":"m","e":"[EMAIL_1]"}`},
 		"group":          {func(l *slog.Logger) { l.Info("m", slog.Group("g", "e", email)) }, `{"level":"INFO","msg":"m","g":{"e":"[EMAIL_1]"}}`},
-		"with":           {func(l *slog.Logger) { l.With("e", email).WithGroup("g").Info("m", "a", email) }, `{"level":"INFO","msg":"m","e":"[EMAIL_1]","g":{"a":"[EMAIL_1]"}}`},
+		"different people": {func(l *slog.Logger) { l.With("a", email).With("b", "bia@x.com").Info("m", "c", "eva@x.com") },
+			`{"level":"INFO","msg":"m","a":"[EMAIL_1]","b":"[EMAIL_2]","c":"[EMAIL_3]"}`},
+		"with": {func(l *slog.Logger) { l.With("e", email).WithGroup("g").Info("m", "a", email) }, `{"level":"INFO","msg":"m","e":"[EMAIL_1]","g":{"a":"[EMAIL_2]"}}`},
 	} {
 		l, b := newLogger()
 		c.log(l)

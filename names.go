@@ -64,6 +64,10 @@ func nameAt(text string, words []token, i int) int {
 		}
 		w := words[j]
 		if romanNumerals[text[w.start:w.end]] {
+			if surnames[words[last].plain] {
+				last = j // "José Oliveira II"
+				break
+			}
 			return -1 // popes, kings and what is named after them
 		}
 		if nameConnectors[w.plain] {
@@ -79,11 +83,11 @@ func nameAt(text string, words []token, i int) int {
 		last = j
 	}
 	switch {
-	case known && last > i && (surname || first.upper && !ambiguousNames[first.plain]):
+	case known && last > i && (surname || first.upper && !alsoWords[first.plain]):
 		return last
 	case !known && surname:
 		return last
-	case known && last == i && !ambiguousNames[first.plain] && announced(text, words, i):
+	case known && last == i && !ambiguousNames[first.plain] && !alsoWords[first.plain] && announced(text, words, i):
 		return i
 	}
 	return -1
@@ -124,7 +128,9 @@ var (
 		medico medica oi ola obrigado obrigada valeu abs abraco abracos att atenciosamente cordialmente
 		grato grata prezado prezada caro cara assinado colega gerente vendedor vendedora atendente`)
 	// ambiguousNames are also places or words, so they need another name with them.
-	ambiguousNames = set("vitoria vera lorena rosa gloria luz aurora flora marina francisco cruz socorro conceicao graca eva tais mara lais aida ivan domingos marco penha")
+	ambiguousNames = set("vitoria vera lorena rosa gloria luz aurora flora marina francisco cruz socorro conceicao graca eva")
+	// alsoWords are more often words than names, even with a capital letter.
+	alsoWords = set("marco domingos tais aurora")
 
 	romanNumerals = set("II III IV VI VII VIII IX XI XII XIII XIV XV XVI XXIII")
 	// placeWords start names of places and institutions, not of people.
@@ -134,10 +140,10 @@ var (
 		santo nossa dom rei lei grupo editora livraria padaria restaurante bar mercado supermercado loja empresa
 		companhia cia rede casa vila jardim bairro rio porto estado municipio prefeitura camara tribunal ministerio
 		secretaria governo diario sala auditorio fazenda sitio museu teatro cine premio copa taca torneio serra morro
-		praia lagoa ilha barra campo campos costa universo projeto programa operacao caso linha metro estacao marco`)
+		praia lagoa ilha barra campo campos costa universo projeto programa operacao linha metro estacao marco`)
 
 	// sentenceWords have a capital letter only because they start a sentence.
-	sentenceWords = set(`o a os as um uma no na nos nas em de da do ao com por para que se eu ele ela voce hoje ontem amanha segundo conforme`)
+	sentenceWords = set(`caso o a os as um uma no na nos nas em de da do ao com por para que se eu ele ela voce hoje ontem amanha segundo conforme`)
 
 	// notInNames are capitalized words that often come next to a name without being
 	// part of it.

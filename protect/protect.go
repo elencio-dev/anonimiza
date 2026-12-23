@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"mime"
 	"net/http"
 	"net/url"
@@ -26,7 +27,8 @@ import (
 )
 
 // ErrNotInspectable reports a request that was not sent because its body could
-// not be examined: it is neither valid JSON nor text in UTF-8, or is compressed.
+// not be examined: it is neither valid JSON nor text in UTF-8, or is compressed. Requests
+// to upgrade the connection, such as WebSocket, are also refused.
 var ErrNotInspectable = errors.New("protect: request body cannot be inspected; nothing was sent")
 
 // These errors report requests that were not sent and responses that were not
@@ -153,7 +155,12 @@ func (t *Transport) roundTrip(req *http.Request, session *anonimiza.Session) (re
 // personalDataInURL ignores UUIDs, which are identifiers in URLs, and not Pix keys.
 func personalDataInURL(u *url.URL, s *anonimiza.Session) bool {
 	texts := []string{u.Path}
-	for key, values := range u.Query() {
+	query, err := url.ParseQuery(u.RawQuery)
+	if err != nil { // some of it is missing from query
+		raw := strings.NewReplacer("%40", "@", "+", " ", "%20", " ").Replace(u.RawQuery)
+		texts = append(texts, raw)
+	}
+	for key, values := range query {
 		for _, v := range values {
 			texts = append(texts, key+": "+v)
 		}
@@ -170,7 +177,7 @@ func personalDataInURL(u *url.URL, s *anonimiza.Session) bool {
 
 // readAll reads a body that has at most limit bytes, if there is a limit.
 func readAll(body io.Reader, limit int64) ([]byte, error) {
-	if limit <= 0 {
+	if limit <= 0 || limit == math.MaxInt64 {
 		return io.ReadAll(body)
 	}
 	b, err := io.ReadAll(io.LimitReader(body, limit+1))
@@ -192,6 +199,12 @@ func deleteDigests(h http.Header) {
 // anonymizeRequest returns a copy of the request with an anonymized body. The
 // original body is always closed, as http.RoundTripper requires.
 func (t *Transport) anonymizeRequest(req *http.Request, s *anonimiza.Session) (*http.Request, error) {
+	if req.Header.Get("Upgrade") != "" { // what comes after it would not be protected
+		if req.Body != nil {
+			req.Body.Close()
+		}
+		return nil, ErrNotInspectable
+	}
 	clone := req.Clone(req.Context())
 	// Without this header, http.Transport decompresses the response, which can
 	// then be restored.

@@ -39,6 +39,7 @@ func OpenAIStream(event map[string]any) (fragments []protect.Fragment, ended []s
 	for _, c := range list(event, "choices") {
 		choice, _ := c.(object)
 		id := fmt.Sprintf("chat/%v", choice["index"])
+		fragments = add(fragments, id, choice, "text", false) // the older completions API
 		delta := child(choice, "delta")
 		for _, field := range []string{"content", "refusal", "reasoning_content", "reasoning"} {
 			fragments = add(fragments, id, delta, field, false)

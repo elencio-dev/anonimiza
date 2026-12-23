@@ -261,6 +261,14 @@ func TestToolCallsAreNotRepeated(t *testing.T) {
 	}
 }
 
+func TestLegacyCompletions(t *testing.T) {
+	event := `data: {"choices":[{"index":0,"text":%q}]}` + "\n\n"
+	b, _ := io.ReadAll(ask(t, fixed{"text/event-stream", fmt.Sprintf(event+event, "oi [CPF", "_1]")}).Body)
+	if want := fmt.Sprintf(event+event, "oi ", "529.982.247-25"); string(b) != want {
+		t.Errorf("got %s", b)
+	}
+}
+
 func TestInterleavedTexts(t *testing.T) {
 	event := `data: {"choices":[{"delta":{"content":%[2]q},"index":%[1]d}]}` + "\n\n"
 	stream := func(first, second, third, fourth string) string {
