@@ -40,7 +40,7 @@ On a development machine, with a text that has data in every sentence:
 
 | Text | Default | With context |
 |---|---|---|
-| 1 KB, a message | 0.3 ms | 2.2 ms |
-| 64 KB, a long document | 16 ms | 106 ms |
+| 1 KB, a message | 0.3 ms | 2.4 ms |
+| 64 KB, a long document | 16 ms | 128 ms |
 
 Restoring a piece of a streaming answer takes about 2 µs. Compare on your machine with `go test -run '^$' -bench . -benchmem .`

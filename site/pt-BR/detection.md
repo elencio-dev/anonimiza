@@ -14,7 +14,7 @@ Com `anonimiza.WithContextDetection()`, também procura:
 
 | Tipo | Marcador | Regra |
 |---|---|---|
-| `Name` | `NOME` | Depois de palavras como "cliente", "Sr." ou "nome:", ou um prenome ou sobrenome comum junto de outros nomes |
+| `Name` | `NOME` | Depois de palavras como "cliente", "Sr." ou "nome:", um prenome comum, sozinho ou com outros, um sobrenome comum depois de outro nome, ou a pessoa de uma saudação, como em "Oi, Kiyomi!" |
 | `City` | `CIDADE` | Depois de "mora em", "natural de", "cidade:" e parecidos, antes de um estado, como em "Campinas/SP", ou depois de um endereço |
 | `Address` | `ENDERECO` | Rua, avenida, praça etc., com número e complemento |
 | `CEP` | `CEP` | Com hífen, ou oito dígitos depois de "CEP" |

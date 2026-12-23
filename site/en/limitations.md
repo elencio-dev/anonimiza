@@ -1,7 +1,7 @@
 # Limitations and LGPD
 
 - **By default, it does not detect names, addresses, RG, birth dates, cards or the other kinds that depend on context.** With `WithContextDetection`, it detects some of them.
-- Even with context, it does not detect first names alone, uncommon names without a word announcing them, or cities on their own. Names in lower case are only detected if they are common.
+- Even with context, it does not detect uncommon names without a word announcing them, or cities on their own. Names in lower case are only detected if they are common, and first names alone in lower case also need a word such as "com" before them. First names that are also words or places, such as Clara and Vitória, need another name or something said only of people, as in "falei com a Clara".
 - It does not detect names with escaped accents (`Jo\u00e3o`) in plain text. In JSON, the layer decodes them.
 - Documents such as PIS, CNH, plates and bank accounts are only detected after a word that announces them.
 - It does not detect health data or other sensitive information, such as religion or political opinion.

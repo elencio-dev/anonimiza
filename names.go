@@ -19,8 +19,9 @@ type token struct {
 var reToken = regexp.MustCompile(`[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*`)
 
 // findNames returns the names in text[pos:limit] that need no word announcing them:
-// a known first name followed by others, a known surname after a capitalized word, or
-// a known first name alone after a word such as "com" or "obrigada".
+// a known first name, alone or followed by others, a known surname after a capitalized
+// word, or any capitalized word in a greeting, as in "Oi, Kiyomi!". A first name alone
+// needs a capital letter or a word such as "com" or "obrigada" before it.
 func findNames(text string, pos, limit int, _ []finding) []finding {
 	var words []token
 	for _, m := range reToken.FindAllStringIndex(text[pos:limit], -1) {
@@ -31,7 +32,11 @@ func findNames(text string, pos, limit int, _ []finding) []finding {
 
 	var found []finding
 	for i := 0; i < len(words); i++ {
-		if last := nameAt(text, words, i); last >= 0 {
+		last := nameAt(text, words, i)
+		if last < 0 && greeted(text, words, i) {
+			last = i
+		}
+		if last >= 0 {
 			if isolated(text, words[i].start, words[last].end, isNameByte) {
 				found = append(found, finding{Name, words[i].start, words[last].end})
 			}
@@ -39,6 +44,15 @@ func findNames(text string, pos, limit int, _ []finding) []finding {
 		}
 	}
 	return found
+}
+
+// set2 is like set, for expressions with spaces.
+func set2(expressions ...string) map[string]bool {
+	c := map[string]bool{}
+	for _, e := range expressions {
+		c[e] = true
+	}
+	return c
 }
 
 func isNameByte(c byte) bool { return isAlnum(c) || c == '_' || c == '@' }
@@ -87,10 +101,58 @@ func nameAt(text string, words []token, i int) int {
 		return last
 	case !known && surname:
 		return last
-	case known && last == i && !ambiguousNames[first.plain] && !alsoWords[first.plain] && announced(text, words, i):
+	case known && last == i && loneName(text, words, i):
 		return i
 	}
 	return -1
+}
+
+// loneName reports whether a known first name without a surname is a person.
+func loneName(text string, words []token, i int) bool {
+	first := words[i]
+	if alsoWords[first.plain] {
+		return false
+	}
+	if i+1 < len(words) && notPeople[first.plain+" "+words[i+1].plain] && joined(text, first, words[i+1]) {
+		return false
+	}
+	if ambiguousNames[first.plain] {
+		if !first.upper || i == 0 {
+			return false
+		}
+		before := words[i-1]
+		return greeted(text, words, i) ||
+			articles[before.plain] && i > 1 && joined(text, before, first) && joined(text, words[i-2], before) && nameAnnouncers[words[i-2].plain]
+	}
+	if !first.upper {
+		return announced(text, words, i)
+	}
+	// In lower case too, as in "bairro Helena".
+	if i == 0 {
+		return true
+	}
+	place := words[i-1].plain
+	place = place[strings.LastIndexByte(place, '-')+1:] // "Porto Alegre-São Paulo"
+	return !placeWords[place] || nameAnnouncers[place] || !joined(text, words[i-1], first)
+}
+
+// greeted reports whether a capitalized word is who a greeting is for: it comes after
+// the greeting and a comma, and is followed by punctuation or the end of the line.
+func greeted(text string, words []token, i int) bool {
+	w := words[i]
+	if i == 0 || !w.upper || w.end-w.start < 3 || notGreeted[w.plain] || notInNames[w.plain] || sentenceWords[w.plain] || placeWords[w.plain] {
+		return false
+	}
+	before := words[i-1]
+	greeting := greetings[before.plain] ||
+		i > 1 && joined(text, words[i-2], before) && greetings[words[i-2].plain+" "+before.plain]
+	if !greeting {
+		return false
+	}
+	if gap := text[before.end:w.start]; len(gap) > 3 || strings.Trim(gap, " ") != "," {
+		return false
+	}
+	return w.end == len(text) || strings.IndexByte("!,.\r\n", text[w.end]) >= 0
 }
 
 // joined reports whether only a few spaces separate two words.
@@ -127,17 +189,30 @@ var (
 		responsavel usuario usuaria funcionario funcionaria aluno aluna motorista autor autora reu re testemunha
 		medico medica oi ola obrigado obrigada valeu abs abraco abracos att atenciosamente cordialmente
 		grato grata prezado prezada caro cara assinado colega gerente vendedor vendedora atendente`)
-	// ambiguousNames are also places or words, so they need another name with them.
-	ambiguousNames = set("vitoria vera lorena rosa gloria luz aurora flora marina francisco cruz socorro conceicao graca eva")
+	// ambiguousNames are also places or words, so they need another name with them, or
+	// something that is only said of people, as in "com a Marina".
+	ambiguousNames = set(`vitoria vera lorena rosa gloria luz aurora flora marina francisco cruz socorro conceicao graca eva
+		clara israel junior washington aparecida catarina jordan jordana virginia georgia mercedes celeste candida ida isa
+		leia rosario hermes clemente roque amaro bento ramona ari estela dione adao noe nilton charles isis dalila oscar
+		newton hamilton jackson wallace wagner luca adelaide salete regis roma sofia elvis linda neli altair regina gael
+		olimpia felix serafim mariano otto ian`)
+	// notPeople are expressions that start with a first name.
+	notPeople = set2("maria fumaca", "maria mole", "ricardo eletro", "carlos drummond", "natalia beauty")
+
+	greetings  = set2("oi", "ola", "bom dia", "boa tarde", "boa noite", "prezado", "prezada", "caro", "cara", "obrigado", "obrigada", "abs", "valeu")
+	notGreeted = set(`pessoal gente galera equipe time turma todos todas tudo tudobem senhores senhoras amigo amiga amigos amigas
+		colegas doutor doutora professor professora prof familia povo meu minha estou gostaria quero queria preciso segue
+		aqui bom boa obrigado obrigada como sim nao qual quando onde quem mais muito favor clientes moderador admin suporte
+		atendente vizinhos moradores condominos alunos pais mae pai filho filha amor querido querida`)
 	// alsoWords are more often words than names, even with a capital letter.
-	alsoWords = set("marco domingos tais aurora")
+	alsoWords = set("marco domingos tais aurora mercedes")
 
 	romanNumerals = set("II III IV VI VII VIII IX XI XII XIII XIV XV XVI XXIII")
 	// placeWords start names of places and institutions, not of people.
 	placeWords = set(`rua avenida av praca travessa alameda estrada rodovia largo viela ponte viaduto banco hospital clinica
 		laboratorio farmacia colegio escola creche igreja paroquia capela instituto fundacao associacao universidade
 		faculdade shopping edificio condominio residencial parque estadio aeroporto estacao terminal cidade sao santa
-		santo nossa dom rei lei grupo editora livraria padaria restaurante bar mercado supermercado loja empresa
+		santo nossa dom rei san lei grupo editora livraria padaria restaurante bar mercado supermercado loja empresa
 		companhia cia rede casa vila jardim bairro rio porto estado municipio prefeitura camara tribunal ministerio
 		secretaria governo diario sala auditorio fazenda sitio museu teatro cine premio copa taca torneio serra morro
 		praia lagoa ilha barra campo campos costa universo projeto programa operacao linha metro estacao marco`)
@@ -152,36 +227,72 @@ var (
 		senhor senhora sr sra dr dra rua avenida av pedido contrato nao sim presidente diretor diretora gerente fumaca`)
 
 	// firstNames and surnames are common in Brazil, without accents.
-	firstNames = set(`abel abigail ademar ademir adilson adriana adriano agatha agnaldo aida ailton alan alana alberto alcides
-		alessandra alessandro alex alexandra alexandre alexsandro alfredo alice aline alisson allan alvaro amanda
-		amelia ana analice anderson andre andrea andreia andressa angela angelica angelo anita antonia antonio aparecida
-		arlete armando arnaldo arthur artur augusto barbara beatriz benedito benicio bernardo bianca breno bruna bruno
-		caio camila camile carina carla carlos carmem carolina caroline catarina cauan caua cecilia celia celina celio
-		celso cesar christian cicera cicero cintia clara clarice claudia claudio cleber cleide cleiton cleonice cristian
-		cristiane cristiano cristina daiane dalva daniel daniela daniele danilo david davi debora deise denis denise
-		denilson diana diego diogo dirce djalma domingos douglas edilson edmilson edna edson eduarda eduardo elaine elias
-		eliana eliane elisa elisangela elizabeth eloa eloisa elza emanuel emanuelly emerson emilly enzo erica erick erika
-		ester eunice evandro everton fabiana fabiano fabio fabricio fatima felipe fernanda fernando flavia flavio
-		francisca francisco gabriel gabriela gabrielly genivaldo geovana geraldo geraldine gerson gilberto gilmar gilson
-		giovana giovanna giovanni gisele gislaine glauber gloria graziela guilherme gustavo heitor helena helio heloisa
-		henrique hugo humberto iara igor ines ingrid iolanda iracema irene isaac isabel isabela isabella isadora isaque
-		israel ivan ivana ivone jackson jair jairo jaqueline janaina jandira jean jeferson jefferson jessica joana joao
-		joaquim joaquina joel joelma jonas jonathan jorge jose josefa josiane josue joyce juan julia juliana juliano julio
-		junior jurema jussara karen karina karine karla katia kaua kelly kevin laercio lais lara larissa laura leandro
-		leila leonardo leonor leticia lidia ligia lilian lina lindalva livia lorena lorenzo louise lourdes lourival luan
-		luana lucas lucia luciana luciano lucio lucimara ludmila luis luisa luiz luiza luzia magda maicon manoel manuel
-		manuela mara marcela marcelo marcia marcio marco marcos margarida maria mariana marilene marilia marina mario
-		marisa marlene marli marta mateus matheus mauricio mauro maximiliano mayara melissa michel michele miguel milena
-		milton mirela miriam moacir moises monica murilo nadia nair natalia natasha nathalia neide neusa nelson nicolas
-		nicole nilson nilton nina noemi olga olivia orlando osmar osvaldo oswaldo otavio pablo paloma pamela patricia
-		paula paulo pedro pietra poliana priscila rafael rafaela raimunda raimundo ramon raquel raul rebeca regiane regina
-		reginaldo reinaldo renan renata renato ricardo rita roberta roberto robson rodolfo rodrigo rogerio romulo ronaldo
-		rosa rosana rosangela roseli rosemary rosilene rosimeire rubens rute sabrina samara samuel sandra sandro sara
-		sarah sebastiana sebastiao sergio severino sheila sidnei silvana silvia silvio simone sofia solange sonia sophia
-		stefany stella sueli suely suzana taina tais talita tamires tania tatiana tatiane teresa tereza terezinha thais
-		thaissa thales thalita theo thiago tiago ubirajara valdemar valdir valentina valeria valter vanda vanderlei vanessa
-		vania vera veronica vicente victor vilma vinicius vitor vitoria viviane wagner waldir wallace walter wanderley
-		wanderson washington welington wellington wesley william willian wilson yago yara yasmin yuri zelia zilda`)
+	firstNames = set(`abel abigail adailton adalberto adalgisa adao adelaide adelia adelina adelino adelmo ademar ademilson ademir
+		aderbal adilson adolfo adriana adriano adrieli agatha agenor agnaldo agostinho aida ailton alan alana albertina
+		alberto albino alcides aldair aldenora aldo alessandra alessandre alessandro alex alexandra alexandre alexia
+		alexsandro alfredo alice aline alisson allan aloisio altair alvaro alvina alzira amanda amara amaro amelia
+		amilton ana anabela analice analu ananda anderson andre andrea andreia andressa angela angelica angelo anisio
+		anita antonella antonia antonio aparecida ari ariana ariane ariel arlete arlinda arlindo armando armindo arnaldo
+		arthur artur astolfo augusto aurelio ayrton barbara beatriz belmiro benedita benedito benicio bento berenice
+		bernadete bernadette bernardo betania betina beto bia bianca brenda breno brigida bruna bruno bryan cadu caio
+		camila camile camille candida carina carla carlos carmelita carmem carolina caroline cassia cassiano cassio
+		catarina catia caua cauan cecilia celeste celia celina celio celso cesar cesario charles christian cibele cicera
+		cicero cida cintia cintya clara clarice clarissa claudemir claudete claudia claudinei claudio claudionor cleber
+		cleide cleiton clelia clemente cleonice cleusa clodoaldo clovis conrado creuza cristian cristiane cristiano
+		cristina cristovao dagoberto daiana daiane dalila dalva damaris damiana damiao dani daniel daniela daniele
+		danilo danubia darci dario davi david davina debora deise deivid delfina denilson denis denise deolinda derci
+		deyse diana diego dilma dilson dimas diogo dione dirce djair djalma domingos doralice dorival douglas duda dudu
+		eder edgar edgard ediane edileuza edilson edinaldo edineia edite edith edivaldo edmilson edna edson eduarda
+		eduardo edvaldo efigenia elaine elcio elena eleonora eliana eliane elias eliene eliete eliezer elio elis elisa
+		elisangela eliseu elizabete elizabeth eloa eloi eloisa elton elvira elvis elza emanuel emanuela emanuele
+		emanuelly emerson emilia emilly enrico enzo erasmo erica erick erika erivaldo ernani ernesto estela ester
+		estevao euclides eugenia eugenio eulalia eunice euripedes eva evandro everaldo everton expedito ezequiel fabiana
+		fabiano fabio fabiola fabricia fabricio fatima felicio felipe felix fernanda fernando fernao filipe filomena
+		firmino flavia flaviana flaviano flavio floriano franciele francilene francisca francisco frederico gabi gabriel
+		gabriela gabrielly gael genesio geni genilson genival genivaldo genoveva georgia geovana geralda geraldine
+		geraldo gerardo germano gerson giane gilberto gilda gilmar gilson gilvan gioconda giovana giovanna giovanni
+		gisela gisele gislaine gislene givaldo glauber glaucia glaucio gleice gloria goncalo graciela graziela gregorio
+		greice guga guilherme gustavo guto hamilton haroldo heitor helder helen helena helio heloisa helton henrique
+		henry herbert hercilia hermes hilario hilda hildebrando horacio hugo humberto iago ian iara iasmin idalina igor
+		ilda ilma ilza inacia inacio ines ingrid iolanda iracema iraci iranildo irene irineu isa isaac isabel isabela
+		isabella isadora isaias isaque isis ismael israel iuri ivan ivana ivanete ivanildo ivete ivo ivone izabel
+		izadora jaciara jacira jackson jacqueline jadson jaime jair jairo jamil jamile janaina jandira janete janice
+		jaqueline jarbas jean jeane jeferson jefferson jenifer jennifer jeremias jeronimo jessica joana joaninha joao
+		joaquim joaquina jocelino joel joelma joice jonas jonatas jonathan jordana jorge jorgina josafa jose joseane
+		josefa josefina joselia josiane josias josiel josimar josue jovelina joyce juan juarez juca jucelino judite
+		judith julia juliana juliane juliano julieta juliete julio junior jurandir jurema jussara juvenal kaique kamila
+		karen karina karine karla katia katiane kaua kauane keila kelly kevin kiara kiko laercio laiane laila lais lara
+		larissa larisse laudelino laura lavinia laysa lazaro leandra leandro leda leia leidiane leila leo leonardo
+		leonel leonidas leonor leopoldo leticia lia lidia lidiane liduina ligia lilia lilian liliana liliane lina
+		lindalva lindaura lindinalva lineu livia livio lorena lorenzo lorraine louise lourdes lourenco lourival luan
+		luana luca lucas lucia luciana luciano luciene lucimara lucio ludmila ludmilla luigi luis luisa luisinho luiz
+		luiza lurdes lurdinha luzia luzinete magda maiara maicon maisa malu malvina manoel manu manuel manuela manuele
+		mara marcela marcelino marcella marcelle marcelo marcia marcilio marcio marco marcone marcos margarida maria
+		mariana mariangela mariano maribel mariele marilda marileide marilene marilia marilza marina marinalva marinete
+		mario marisa mariza marlene marli marlon marluce marta martim martina mateus matheus matilde mauricio maurilio
+		mauro maximiliano mayara maysa meire melina melissa mercedes micaela michel michele micheli miguel miguelina
+		milena milton mirela miriam mirian miro moacir moises monica monique morgana murilo nadia nadir nair nanda nando
+		natacha natalia natan natasha nathalia nathan neide neiva neli nelson nestor neusa neuza newton nicolas nicole
+		nilson nilton nina nivaldo nivea noeli noemi norberto nubia odair odete odila olavo olegario olga olimpia olinto
+		olivia onofre orestes orlando oscar osmar osmarina osni osorio osvaldo oswaldo otaviano otavio otilia otto pablo
+		paloma pamela patricia patrick paula paulina pauline paulo pedro penelope petrucio pietra pietro plinio poliana
+		pollyana polyana priscila priscilla querino quintino quiteria rafa rafael rafaela raiane raimunda raimundo
+		raissa ramao ramiro ramon ramona raphael raquel raul rayane rayssa rebeca regiane regina reginaldo regis
+		reinaldo renan renata renato ricardina ricardo rita roberta roberto robson rodolfo rodrigo rogerio romulo
+		ronaldo ronan ronei roney roque rosa rosalia rosalina rosana rosane rosangela rosaria rosario roseli rosemary
+		rosiane rosilene rosimeire rosineide ruan rubens rubia rui rute ruth ruy sabrina salete samanta samantha samara
+		samira samuel sandra sandro sara sarah saulo savio sebastiana sebastiao selma serafim sergio severina severino
+		sheila sidnei silas silmara silvana silvia silvina silvino silvio simao simone sirlei sirlene sofia solange
+		sonia sophia soraia soraya stefany stella stephanie suelen sueli suellen suely susana suzana suzane taciana
+		taina tainara tais taisa talita tamires tania tarcisio tarsila tassia tati tatiana tatiane tatiele teca telma
+		teodoro terencio teresa teresinha tereza terezinha thaina thais thaissa thales thalia thalita thamires thaynara
+		theo theodora theodoro thiago thomas thomaz tiago tobias tomas tomaz tonho ubirajara ulisses umberto valdecir
+		valdelice valdemar valdemir valdenice valdete valdice valdinei valdir valdirene valdivino valentina valeria
+		valmor valquiria valter vanda vandeir vanderlei vanessa vania vanusa vera verissimo veronica vicencia vicente
+		victor vilma vilmar vilson vinicius virgilio virginia vitor vitoria vivi viviane vladimir wagner waldemar waldir
+		wallace walmir walquiria walter wanda wanderley wanderson wanessa washington welington wellington wendel wesley
+		william willian wilma wilmar wilson wladimir yago yara yasmim yasmin ygor yolanda yuri zacarias zeca zeferino
+		zelia zelma zenaide zenilda zeze zilda zilma zoraide zuleica zuleide zulmira`)
 	surnames = set(`abreu aguiar albuquerque alencar almeida alves amaral amorim andrade antunes aragao araujo arruda assis azevedo
 		bandeira barbosa barreto barros bastos batista bezerra bittencourt borges braga brandao brito bueno cabral caldas
 		calixto camargo campos cardoso carneiro carvalho castro cavalcante cavalcanti cerqueira chagas chaves coelho

@@ -40,7 +40,7 @@ Em uma máquina de desenvolvimento, com um texto que tem dados em todas as frase
 
 | Texto | Padrão | Com contexto |
 |---|---|---|
-| 1 KB, uma mensagem | 0,3 ms | 2,2 ms |
-| 64 KB, um documento longo | 16 ms | 106 ms |
+| 1 KB, uma mensagem | 0,3 ms | 2,4 ms |
+| 64 KB, um documento longo | 16 ms | 128 ms |
 
 Reverter um pedaço de uma resposta em streaming leva cerca de 2 µs. Compare na sua máquina com `go test -run '^$' -bench . -benchmem .`

@@ -36,7 +36,7 @@ const (
 	nameWords = `(?i:nome(?:[ _]?completo)?|nome d[oa] [\p{L}]{3,20}|autora?|ré|réu|testemunha|contratante|contratad[oa]|locat[áa]ri[oa]|` +
 		`locadora?|propriet[áa]ri[oa]|favorecid[oa]|advogad[oa]|requerente|requerid[oa]|trabalhadora?|m[ée]dic[oa]|` +
 		`client[ea]|paciente|titular|benefici[áa]ri[oa]|respons[áa]vel|` +
-		`funcion[áa]ri[oa]|colaboradora?|alun[oa]|usu[áa]ri[oa]|motorista|senhora?|sra?|dra?|dona|` +
+		`funcion[áa]ri[oa]|colaboradora?|espos[oa]|marido|companheir[oa]|filh[oa]|irmão|irmã|mãe|sobrinh[oa]|net[oa]|cunhad[oa]|alun[oa]|usu[áa]ri[oa]|motorista|senhora?|sra?|dra?|dona|` +
 		`nome é|chamo|chama-se|em nome d[eoa])`
 
 	cityTrigger = `(?i:(?:resid[eo]|residente|mor[ao]|moradora?|natural|nascid[oa]|nasci|nasceu|domiciliad[oa]|viv[eo]|vim|trabalh[oa])\s{1,3}(?:em|de|d[ao]|n[ao])\s{1,3}|` +
