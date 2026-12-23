@@ -4,9 +4,9 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Grafias diferentes do mesmo dado recebem o mesmo pseudônimo
-- [ ] Chave com menos de 32 bytes é recusada e chave impressa não revela o segredo
-- [ ] É possível não guardar os valores originais
-- [ ] O comando lê a chave de variável de ambiente
+- [x] Grafias diferentes do mesmo dado recebem o mesmo pseudônimo
+- [x] Chave com menos de 32 bytes é recusada e chave impressa não revela o segredo
+- [x] É possível não guardar os valores originais
+- [x] O comando lê a chave de variável de ambiente

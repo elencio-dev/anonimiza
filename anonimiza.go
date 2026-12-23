@@ -29,12 +29,13 @@ const (
 	Pix Tipo = "PIX"
 )
 
-// Marcadores têm a forma [TIPO_N], em que TIPO usa apenas letras de A a Z.
+// Marcadores têm a forma [TIPO_N], em que TIPO usa apenas letras de A a Z e N é
+// um número ou, nos pseudônimos, um código hexadecimal.
 // reMarcador reconhece só a forma: quem decide se um marcador pertence à sessão
-// é Sessao.porMarcador.
+// é valores.porMarcador.
 const formatoMarcador = "[%s_%d]"
 
-var reMarcador = regexp.MustCompile(`\[[A-Z]+_[0-9]+\]`)
+var reMarcador = regexp.MustCompile(`\[[A-Z]+_[0-9A-F]+\]`)
 
 // Sessao guarda, somente em memória, a relação entre marcadores e valores.
 // Use a mesma sessão em uma conversa para que um valor repetido receba sempre
@@ -42,13 +43,26 @@ var reMarcador = regexp.MustCompile(`\[[A-Z]+_[0-9]+\]`)
 type Sessao struct {
 	mu          sync.RWMutex
 	ignorados   map[Tipo]bool
-	porValor    map[chave]string
-	porMarcador map[string]string
-	ultimo      map[Tipo]int
-	total       map[Tipo]int
+	chave       Chave // vazia nas sessões com marcadores numerados
+	semReversao bool
+	// guardados é uma função porque fmt não chama Format em cópias nem em campos
+	// não exportados, mas também não mostra o que uma função captura.
+	guardados func() *valores
+	ultimo    map[Tipo]int
+	total     map[Tipo]int
 }
 
-type chave struct {
+type valores struct {
+	porValor    map[dado]string
+	porMarcador map[string]string // valor vazio: conhecido, mas não guardado
+}
+
+func semValores() func() *valores {
+	v := &valores{map[dado]string{}, map[string]string{}}
+	return func() *valores { return v }
+}
+
+type dado struct {
 	tipo  Tipo
 	valor string
 }
@@ -69,14 +83,16 @@ func Ignorar(tipos ...Tipo) Opcao {
 // NovaSessao cria uma sessão vazia.
 func NovaSessao(opcoes ...Opcao) *Sessao {
 	s := &Sessao{
-		ignorados:   map[Tipo]bool{},
-		porValor:    map[chave]string{},
-		porMarcador: map[string]string{},
-		ultimo:      map[Tipo]int{},
-		total:       map[Tipo]int{},
+		ignorados: map[Tipo]bool{},
+		guardados: semValores(),
+		ultimo:    map[Tipo]int{},
+		total:     map[Tipo]int{},
 	}
 	for _, o := range opcoes {
 		o(s)
+	}
+	if s.semReversao && s.chave.segredo == nil {
+		panic("anonimiza: SemReversao exige ComChave")
 	}
 	return s
 }
@@ -118,8 +134,12 @@ func (s *Sessao) Anonimizar(texto string) string {
 }
 
 func (s *Sessao) marcador(t Tipo, valor string, reservados map[string]bool) string {
-	k := chave{t, valor}
-	if m, ok := s.porValor[k]; ok {
+	if s.chave.segredo != nil {
+		return s.pseudonimo(t, valor)
+	}
+	v := s.guardados()
+	k := dado{t, valor}
+	if m, ok := v.porValor[k]; ok {
 		return m
 	}
 	for {
@@ -130,11 +150,24 @@ func (s *Sessao) marcador(t Tipo, valor string, reservados map[string]bool) stri
 		}
 		// strings.Clone evita manter o texto inteiro vivo na memória.
 		k.valor = strings.Clone(valor)
-		s.porValor[k] = m
-		s.porMarcador[m] = k.valor
+		v.porValor[k] = m
+		v.porMarcador[m] = k.valor
 		s.total[t]++
 		return m
 	}
+}
+
+func (s *Sessao) pseudonimo(t Tipo, valor string) string {
+	m := s.chave.pseudonimo(t, valor)
+	v := s.guardados()
+	if _, ok := v.porMarcador[m]; !ok {
+		if s.semReversao {
+			valor = ""
+		}
+		v.porMarcador[m] = strings.Clone(valor)
+		s.total[t]++
+	}
+	return m
 }
 
 // Reverter troca os marcadores desta sessão pelos valores originais.
@@ -142,9 +175,13 @@ func (s *Sessao) marcador(t Tipo, valor string, reservados map[string]bool) stri
 func (s *Sessao) Reverter(texto string) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	if s.guardados == nil { // Sessao que não veio de NovaSessao
+		return texto
+	}
+	v := s.guardados()
 	return reMarcador.ReplaceAllStringFunc(texto, func(m string) string {
-		if v, ok := s.porMarcador[m]; ok {
-			return v
+		if valor := v.porMarcador[m]; valor != "" {
+			return valor
 		}
 		return m
 	})
@@ -168,8 +205,7 @@ func (s *Sessao) Contagem() map[Tipo]int {
 func (s *Sessao) Descartar() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.porValor = map[chave]string{}
-	s.porMarcador = map[string]string{}
+	s.guardados = semValores()
 	s.total = map[Tipo]int{}
 }
 

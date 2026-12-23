@@ -100,3 +100,25 @@ func TestAjuda(t *testing.T) {
 		t.Errorf("código %d, saída %q", codigo, saida)
 	}
 }
+
+func TestPseudonimosSaoIguaisEntreExecucoes(t *testing.T) {
+	t.Setenv("ANONIMIZA_CHAVE", strings.Repeat("k", 32))
+	codigo, a, _ := rodar(strings.NewReader("529.982.247-25"), "-pseudonimos")
+	_, b, _ := rodar(strings.NewReader("ana@x.com 52998224725"), "-pseudonimos")
+	if codigo != 0 || !strings.HasPrefix(a, "[CPF_") || !strings.HasSuffix(b, " "+a) {
+		t.Errorf("código %d, saídas %q e %q", codigo, a, b)
+	}
+}
+
+func TestPseudonimosSemChaveValida(t *testing.T) {
+	for _, chave := range []string{"", "curta-demais"} {
+		t.Setenv("ANONIMIZA_CHAVE", chave)
+		codigo, saida, erros := rodar(strings.NewReader("x"), "-pseudonimos")
+		if codigo != 1 || saida != "" || !strings.Contains(erros, "ANONIMIZA_CHAVE") {
+			t.Errorf("código %d, saída %q, erros %q", codigo, saida, erros)
+		}
+		if chave != "" && strings.Contains(erros, chave) {
+			t.Errorf("mensagem expõe a chave: %q", erros)
+		}
+	}
+}

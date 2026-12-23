@@ -2,6 +2,8 @@ package anonimiza
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -42,4 +44,17 @@ func TestDescartarDuranteUso(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+// O pacote fmt não chama Format em campos não exportados nem em cópias.
+func TestSessaoEmbutidaNaoVazaEmLogs(t *testing.T) {
+	_, s := Anonimizar("ana.prado@empresa.com")
+	copia := reflect.ValueOf(s).Elem() // evita o aviso do vet sobre copiar a trava
+	for _, v := range []any{struct{ interna *Sessao }{s}, copia} {
+		for _, f := range []string{"%v", "%+v", "%#v", "%s", "%x", "%d", "%q"} {
+			if out := fmt.Sprintf(f, v); strings.Contains(out, "ana.prado") || strings.Contains(out, "616e612e707261646f") {
+				t.Errorf("%s vazou: %s", f, out)
+			}
+		}
+	}
 }
