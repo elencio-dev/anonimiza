@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerability / Vulnerabilidade
+    url: https://github.com/elencio-dev/anonimiza/security/advisories/new
+    about: Report it in private / Relate em particular

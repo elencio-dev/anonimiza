@@ -1,12 +1,16 @@
 # Accuracy
 
+Measured with texts written before the improvements of this version and not used to tune them:
+
 | Measure | Default | With context |
 |---|---|---|
-| Precision: findings that were correct | 95.5% (21 of 22) | 95.8% (46 of 48) |
-| Recall: data that was found | 77.8% (21 of 27) | 80.7% (46 of 57) |
-| F1: balance between the two | 85.7% | 87.6% |
+| Precision: findings that were correct | 88.9% (16 of 18) | 94.1% (64 of 68) |
+| Recall: data that was fully replaced | 23.1% (15 of 65) | 98.5% (64 of 65) |
+| F1: balance between the two | 36.6% | 96.2% |
 
-The second column uses more texts, so the two are not comparable. The corpus is small, synthetic, written by the author of the detection, and purposely includes cases the library does not recognize. The numbers are meant to track progress, not to predict accuracy on your texts. Reproduce them with `go test -run Evaluation -v .`
+Most of the data in these texts, such as names, addresses and documents, is only looked for with context. That is why the default recall is low: **if your texts have names, turn on context detection.** In the same texts, v0.6.0 with context had a precision of 87.5%, a recall of 52.3% and an F1 of 65.5%.
+
+**Do not expect these numbers on your texts.** The corpus is small and synthetic, and whoever wrote it also wrote the detection. It is meant to notice when a change makes detection worse, which the tests refuse. Reproduce it with `go test -run Corpus -v .`; the texts are in [testdata/corpus](https://github.com/elencio-dev/anonimiza/tree/main/testdata/corpus).
 
 ## Measure it on your texts
 
@@ -29,3 +33,14 @@ The `evaluate` command compares detection with what you marked by hand. It runs 
 *Protected* means that the whole value was replaced; *partial*, that a piece was left visible. Kinds that only context detection looks for always count as missed in the default mode. The suggested marks make it easy to overlook what detection missed, so read the texts as if they had none.
 
 To see which ones it got wrong, add `-show` before the directory. **That output has personal data.** Delete the copies when you finish.
+
+## Speed
+
+On a development machine, with a text that has data in every sentence:
+
+| Text | Default | With context |
+|---|---|---|
+| 1 KB, a message | 0.3 ms | 2.2 ms |
+| 64 KB, a long document | 16 ms | 106 ms |
+
+Restoring a piece of a streaming answer takes about 2 µs. Compare on your machine with `go test -run '^$' -bench . -benchmem .`

@@ -1,12 +1,16 @@
 # Taxa de acerto
 
+Medida com textos escritos antes das melhorias desta versão e não usados para ajustá-las:
+
 | Medida | Padrão | Com contexto |
 |---|---|---|
-| Precisão: achados que estavam corretos | 95,5% (21 de 22) | 95,8% (46 de 48) |
-| Recall: dados que foram encontrados | 77,8% (21 de 27) | 80,7% (46 de 57) |
-| F1: equilíbrio entre as duas | 85,7% | 87,6% |
+| Precisão: achados que estavam corretos | 88,9% (16 de 18) | 94,1% (64 de 68) |
+| Recall: dados trocados por inteiro | 23,1% (15 de 65) | 98,5% (64 de 65) |
+| F1: equilíbrio entre as duas | 36,6% | 96,2% |
 
-A segunda coluna usa mais textos, então as duas não são comparáveis entre si. O corpus é pequeno, sintético, escrito por quem fez a detecção e inclui de propósito casos que a biblioteca não reconhece. Os números servem para acompanhar a evolução, não para prever o acerto nos seus textos. Reproduza com `go test -run Evaluation -v .`
+A maior parte dos dados desses textos, como nomes, endereços e documentos, só é procurada com contexto. Por isso o recall padrão é baixo: **se seus textos têm nomes, ligue a detecção por contexto.** Nos mesmos textos, a v0.6.0 com contexto tinha precisão de 87,5%, recall de 52,3% e F1 de 65,5%.
+
+**Não espere esses números nos seus textos.** O corpus é pequeno e sintético, e quem o escreveu também escreveu a detecção. Ele serve para perceber quando uma mudança piora a detecção, o que os testes recusam. Reproduza com `go test -run Corpus -v .`; os textos estão em [testdata/corpus](https://github.com/elencio-dev/anonimiza/tree/main/testdata/corpus).
 
 ## Meça nos seus textos
 
@@ -29,3 +33,14 @@ O comando `evaluate` compara a detecção com o que você marcou à mão. Ele ro
 No relatório, *protected* são os dados trocados por inteiro; *partial*, os que ficaram com um pedaço visível; e *missed*, os que passaram. Os tipos que só a detecção por contexto procura sempre contam como *missed* no modo padrão (*Default*). As marcas sugeridas facilitam deixar passar o que a detecção não viu, então leia os textos como se elas não existissem.
 
 Para ver quais ela errou, use `-show` antes da pasta. **Essa saída tem dados pessoais.** Apague as cópias quando terminar.
+
+## Velocidade
+
+Em uma máquina de desenvolvimento, com um texto que tem dados em todas as frases:
+
+| Texto | Padrão | Com contexto |
+|---|---|---|
+| 1 KB, uma mensagem | 0,3 ms | 2,2 ms |
+| 64 KB, um documento longo | 16 ms | 106 ms |
+
+Reverter um pedaço de uma resposta em streaming leva cerca de 2 µs. Compare na sua máquina com `go test -run '^$' -bench . -benchmem .`

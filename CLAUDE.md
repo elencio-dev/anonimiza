@@ -3,9 +3,11 @@
 Go library without external dependencies. Code, tests and main documentation are in English.
 Sample texts, detection vocabulary and marker names are in Portuguese, the language of the texts it protects.
 
-When changing `README.md`, `GLOSSARY.md` or `docs/adr/`, update the Portuguese version too: `README.pt-BR.md` and `docs/pt-BR/`.
+When changing `README.md`, `GLOSSARY.md`, `CONTRIBUTING.md`, `SECURITY.md` or `docs/adr/`, update the Portuguese version too: `README.pt-BR.md` and `docs/pt-BR/`.
 The detailed documentation is the website, in `site/en/` and `site/pt-BR/`, with the same file names. The README only has the essentials.
 Build it with `pip install -r site/requirements.txt` in a virtual environment and `.github/site.sh <directory>`.
+
+Detection: tune it with `testdata/corpus/dev.txt` only. Never look at the mistakes in `test.txt`, just at its totals.
 
 Full check: `go vet ./... && go test -race ./...`
 

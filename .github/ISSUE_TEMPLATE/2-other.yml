@@ -1,0 +1,23 @@
+name: Other bug or suggestion / Outro erro ou sugestão
+description: Anything that is not about detection / Qualquer coisa que não seja sobre a detecção
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Only made-up data, and no keys. Issues are public.** Report vulnerabilities [in private](https://github.com/elencio-dev/anonimiza/security/advisories/new).
+
+        **Só dados inventados, e nenhuma chave. As issues são públicas.** Relate vulnerabilidades [em particular](https://github.com/elencio-dev/anonimiza/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what you need / O que aconteceu ou o que você precisa
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example, if there is one / Exemplo, se houver
+  - type: input
+    id: version
+    attributes:
+      label: Version of the library and of Go / Versão da biblioteca e do Go

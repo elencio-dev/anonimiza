@@ -64,9 +64,12 @@ nav:
       - Conversations: conversations.md
       - Pseudonyms: pseudonyms.md
       - Layer for AI APIs: ai-layer.md
+      - Other languages and agents: proxy.md
+      - Logs: logs.md
   - Reference:
       - Accuracy: accuracy.md
       - Limitations and LGPD: limitations.md
+      - Threats and protections: security.md
       - Alternatives: alternatives.md
       - Glossary: glossary.md
       - API (pkg.go.dev): https://pkg.go.dev/github.com/elencio-dev/anonimiza
@@ -75,6 +78,9 @@ nav:
       - Optional context detection: decisions/0002.md
       - Refusing what cannot be inspected: decisions/0003.md
       - Stable markers and pseudonyms: decisions/0004.md
+      - Adapters for streams: decisions/0005.md
+      - A proxy for other languages: decisions/0006.md
+      - No files or images: decisions/0007.md
 
 markdown_extensions:
   - admonition

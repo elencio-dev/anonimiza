@@ -54,4 +54,6 @@ A sessão guarda os valores originais na memória. O pacote [`protect`](ai-layer
 - [O que detecta](detection.md), por padrão e com detecção por contexto
 - [Conversas](conversations.md): os mesmos marcadores entre mensagens
 - [Pseudônimos](pseudonyms.md): o mesmo marcador para a mesma pessoa, em logs
+- [Outras linguagens e agentes](proxy.md): um proxy local, para programas que não são em Go
+- [Ameaças e proteções](security.md): o que é protegido e o que fica com você
 - [Taxa de acerto](accuracy.md): quanto ela encontra e como isso foi medido

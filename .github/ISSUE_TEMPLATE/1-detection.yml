@@ -1,0 +1,44 @@
+name: Detection mistake / Erro de detecção
+description: Personal data that was missed, or text replaced by mistake / Dado que passou ou texto trocado por engano
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Only made-up data. Issues are public.** Keep the shape that caused the problem, and use `529.982.247-25` for a CPF.
+
+        **Só dados inventados. As issues são públicas.** Mantenha o formato que causou o problema e use `529.982.247-25` para um CPF.
+  - type: textarea
+    id: text
+    attributes:
+      label: Text, with made-up data / Texto, com dados inventados
+      placeholder: "Paciente Zuleica Prado, CPF 529.982.247-25"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what you expected / O que aconteceu e o que você esperava
+      placeholder: "Paciente Zuleica Prado, CPF [CPF_1] → Paciente [NOME_1], CPF [CPF_1]"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Detection / Detecção
+      options:
+        - Default / Padrão
+        - With context / Com contexto
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versão
+  - type: checkboxes
+    id: madeup
+    attributes:
+      label: Confirmation / Confirmação
+      options:
+        - label: Nothing here is real personal data / Nada aqui é dado pessoal real
+          required: true

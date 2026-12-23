@@ -14,6 +14,16 @@ s.Anonymize("CPF 529.982.247-25") // CPF [CPF_365A5FA9B655A3E9], conforme a chav
 - Abreviações contam como dados diferentes: `Rua Augusta` e `R. Augusta` recebem pseudônimos distintos.
 - Trocar a chave muda todos os pseudônimos.
 
+## Uma chave para cada cliente
+
+`Derive` cria uma chave para cada cliente ou finalidade a partir de um único segredo, para que os registros de um não possam ser cruzados com os de outro:
+
+```go
+s := anonimiza.NewSession(anonimiza.WithKey(key.Derive("cliente-42")), anonimiza.Irreversible())
+```
+
+O mesmo escopo devolve sempre a mesma chave.
+
 ## Como são calculados
 
 O pseudônimo é o início do HMAC-SHA256 de `TIPO:valor normalizado`. Assim, qualquer outra ferramenta com a chave consegue calculá-lo:
@@ -24,8 +34,8 @@ printf 'CPF:52998224725' | openssl dgst -sha256 -hmac "$KEY" # os 16 primeiros d
 
 | Tipo | Valor normalizado |
 |---|---|
-| `CPF`, `CEP`, `CARTAO` | só os dígitos |
-| `CNPJ`, `RG` | só letras e dígitos, em maiúsculas |
+| `CPF`, `CEP`, `CARTAO`, `PIS`, `CNH`, `TITULO` | só os dígitos |
+| `CNPJ`, `RG`, `PLACA`, `CONTA`, `PASSAPORTE` | só letras e dígitos, em maiúsculas |
 | `TELEFONE` | só os dígitos, sem código do país nem zero de longa distância |
 | `EMAIL`, `PIX` | minúsculas |
 | `NOME`, `CIDADE`, `ENDERECO` | minúsculas, sem acentos, apóstrofos nem espaços repetidos |

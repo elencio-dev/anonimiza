@@ -21,16 +21,22 @@ go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # command line 
 
 Without Go, download the command line tool from the [releases page](https://github.com/elencio-dev/anonimiza/releases): versions after v0.5.2 include it for Linux, macOS and Windows.
 
+What is new after v0.6.0 has not been released yet. To try it, use `@main` in place of `@latest`.
+
 ## What it does
 
-- **Detects** CPF, CNPJ, e-mail, phone and random Pix keys. [Optionally](https://elencio-dev.github.io/anonimiza/detection/), also names, cities, addresses, CEP, RG, birth dates and cards.
+- **Detects** CPF, CNPJ, e-mail, phone and random Pix keys. [Optionally](https://elencio-dev.github.io/anonimiza/detection/), also names, cities, addresses, CEP, RG, birth dates, cards and other documents, or your own patterns.
 - **Restores** the original values, which a [session](https://elencio-dev.github.io/anonimiza/conversations/) keeps only in memory.
 - **Creates pseudonyms** that are the same across sessions, computed with a key. [Useful for logs](https://elencio-dev.github.io/anonimiza/pseudonyms/).
 - **Protects calls to AI APIs** made with any Go HTTP client, using [package `protect`](https://elencio-dev.github.io/anonimiza/ai-layer/):
 
 ```go
-client := &http.Client{Transport: &protect.Transport{}}
+client := &http.Client{Transport: &protect.Transport{Adapters: providers.All()}}
 ```
+
+- **Restores streaming answers** from OpenAI, Anthropic, Gemini, Ollama and compatible servers, as they arrive.
+- **Serves other languages and agents** through a [local proxy](https://elencio-dev.github.io/anonimiza/proxy/): only the base URL changes.
+- **Cleans logs** written with `log/slog`, using [package `logs`](https://elencio-dev.github.io/anonimiza/logs/).
 
 - **Works on the [command line](https://elencio-dev.github.io/anonimiza/cli/)**: `anonimiza -context < input.txt > output.txt`
 
@@ -45,6 +51,10 @@ client := &http.Client{Transport: &protect.Transport{}}
 - [Website](https://elencio-dev.github.io/anonimiza/), with a demo that runs in the browser
 - [API reference](https://pkg.go.dev/github.com/elencio-dev/anonimiza)
 - [Glossary](GLOSSARY.md) and [design decisions](docs/adr/)
+
+## Contributing
+
+You can help without writing code: tell us about [data that was missed or replaced by mistake](https://github.com/elencio-dev/anonimiza/issues/new/choose), always with made-up data. See the [contribution guide](CONTRIBUTING.md), and report vulnerabilities [in private](SECURITY.md).
 
 ## License
 

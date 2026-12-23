@@ -14,6 +14,16 @@ s.Anonymize("CPF 529.982.247-25") // CPF [CPF_365A5FA9B655A3E9], depending on th
 - Abbreviations count as different data: `Rua Augusta` and `R. Augusta` get different pseudonyms.
 - Changing the key changes every pseudonym.
 
+## One key for each customer
+
+`Derive` creates a key for each customer or purpose from a single secret, so that records of different ones cannot be matched:
+
+```go
+s := anonimiza.NewSession(anonimiza.WithKey(key.Derive("customer-42")), anonimiza.Irreversible())
+```
+
+The same scope always returns the same key.
+
 ## How they are computed
 
 The pseudonym is the start of the HMAC-SHA256 of `KIND:normalized value`, so any other tool with the key can compute it:
@@ -24,8 +34,8 @@ printf 'CPF:52998224725' | openssl dgst -sha256 -hmac "$KEY" # the first 16 digi
 
 | Kind | Normalized value |
 |---|---|
-| `CPF`, `CEP`, `CARTAO` | digits only |
-| `CNPJ`, `RG` | letters and digits only, in upper case |
+| `CPF`, `CEP`, `CARTAO`, `PIS`, `CNH`, `TITULO` | digits only |
+| `CNPJ`, `RG`, `PLACA`, `CONTA`, `PASSAPORTE` | letters and digits only, in upper case |
 | `TELEFONE` | digits only, without country code or long-distance zero |
 | `EMAIL`, `PIX` | lower case |
 | `NOME`, `CIDADE`, `ENDERECO` | lower case, without accents, apostrophes or repeated spaces |

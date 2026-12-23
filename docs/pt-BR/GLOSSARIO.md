@@ -32,9 +32,16 @@ _Avoid_: hash
 **Chave** (Key):
 O segredo de que dependem os pseudônimos. Quem a tem consegue descobrir dados de formato curto, como CPF, por tentativa.
 
+**Escopo** (Scope):
+O cliente ou a finalidade para a qual se deriva uma chave própria, para que seus pseudônimos não coincidam com os de outros.
+
 **Sessão** (Session):
 A relação entre marcadores e valores originais de uma conversa ou de um usuário.
 _Avoid_: contexto, cofre
+
+**Conjunto de sessões** (Store):
+As sessões de uma aplicação, uma para cada usuário ou conversa.
+_Avoid_: cache, cofre
 
 **Reverter** (Restore):
 Trocar marcadores pelos valores originais que a sessão conhece.
@@ -42,6 +49,10 @@ _Avoid_: desanonimizar, descriptografar
 
 **Descartar** (Discard):
 Fazer a sessão esquecer os valores originais. Marcadores já emitidos deixam de ser reversíveis.
+
+**Ocultar** (Redact):
+Trocar um dado por um marcador sem número, que nenhuma sessão consegue reverter.
+_Avoid_: anonimizar, apagar
 
 **Detecção por formato** (Format detection):
 Reconhecimento de dados que têm forma própria e, em geral, dígito verificador.
@@ -51,4 +62,11 @@ Reconhecimento opcional de dados adicionais, em geral a partir das palavras ao r
 
 **Camada de proteção** (Protection layer):
 O ponto entre a aplicação e um serviço externo em que os pedidos são anonimizados e as respostas, revertidas.
-_Avoid_: proxy, gateway
+_Avoid_: gateway
+
+**Proxy** (Proxy):
+O programa que oferece a camada de proteção a aplicações em outras linguagens.
+
+**Adaptador** (Adapter):
+O que diz à camada de proteção onde um provedor põe o texto nos eventos de uma resposta em streaming.
+_Avoid_: driver, plugin

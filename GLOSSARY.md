@@ -32,9 +32,16 @@ _Avoid_: hash
 **Key**:
 The secret that pseudonyms depend on. Whoever has it can find short data, such as CPF, by trial and error.
 
+**Scope**:
+The customer or purpose for which a key of its own is derived, so that its pseudonyms do not match others.
+
 **Session**:
 The relation between markers and original values of a conversation or user.
 _Avoid_: context, vault
+
+**Store**:
+The set of sessions of an application, one for each user or conversation.
+_Avoid_: cache, vault
 
 **Restore**:
 To replace markers with the original values the session knows.
@@ -42,6 +49,10 @@ _Avoid_: deanonymize, decrypt
 
 **Discard**:
 To make the session forget the original values. Markers already issued can no longer be restored.
+
+**Redact**:
+To replace data with a marker without a number, which no session can restore.
+_Avoid_: anonymize, delete
 
 **Format detection**:
 Recognition of data that has a shape of its own and, usually, a check digit.
@@ -51,4 +62,11 @@ Optional recognition of additional data, mostly from the surrounding words. It i
 
 **Protection layer**:
 The point between the application and an external service where requests are anonymized and responses restored.
-_Avoid_: proxy, gateway
+_Avoid_: gateway
+
+**Proxy**:
+The program that offers the protection layer to applications in other languages.
+
+**Adapter**:
+What tells the protection layer where a provider puts text in the events of a streaming response.
+_Avoid_: driver, plugin

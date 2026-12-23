@@ -1,13 +1,15 @@
 # Limitações e LGPD
 
-- **Por padrão, não detecta nomes, endereços, RG, datas de nascimento nem cartões.** Com `WithContextDetection`, detecta parte deles.
-- Mesmo com contexto, não detecta nomes em minúsculas, prenomes isolados, nomes incomuns sem uma palavra que os anuncie nem cidades soltas.
+- **Por padrão, não detecta nomes, endereços, RG, datas de nascimento, cartões nem os outros tipos que dependem de contexto.** Com `WithContextDetection`, detecta parte deles.
+- Mesmo com contexto, não detecta prenomes isolados, nomes incomuns sem uma palavra que os anuncie nem cidades soltas. Nomes em minúsculas só são detectados se forem comuns.
 - Não detecta nomes com acentos em forma de escape (`Jo\u00e3o`) em texto comum. Em JSON, a camada os decodifica.
-- Não detecta dados bancários, de saúde ou outros dados sensíveis.
+- Documentos como PIS, CNH, placas e contas bancárias só são detectados depois de uma palavra que os anuncie.
+- Não detecta dados de saúde nem outras informações sensíveis, como religião ou opinião política.
+- Não lê [arquivos, imagens nem áudio](decisions/0007.md). Extraia o texto antes.
 - Não detecta dados por extenso ("arroba", "cinco dois nove") nem dígitos separados um a um.
-- Não detecta telefone fixo sem DDD, fixo de dez dígitos sem formatação nem celular sem DDD e sem hífen.
+- Sem uma palavra como "tel" antes, não detecta telefone fixo sem DDD, fixo de dez dígitos sem formatação nem celular sem DDD e sem hífen.
 - Sem chave, o mesmo CPF com e sem máscara recebe marcadores diferentes, para que a reversão devolva o texto exato.
-- A sessão guarda os valores originais em memória. Quem tem a sessão consegue reverter os dados. `Discard` libera essa memória, mas não a sobrescreve.
+- A sessão guarda os valores originais em memória. Quem tem a sessão consegue reverter os dados. `Discard` sobrescreve os valores guardados, mas não os textos que a aplicação recebeu ou entregou.
 
 ## Responsabilidades e LGPD
 
