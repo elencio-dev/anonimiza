@@ -6,6 +6,6 @@
 
 **Status:** ready-for-human
 
-- [ ] LICENSE adicionada
+- [x] LICENSE adicionada
 - [x] Endereço do módulo substituído
 - [ ] Versão publicada
