@@ -53,6 +53,8 @@ func TestWithContextDetection(t *testing.T) {
 		{"greeting", "Oi, Ayodele! Tudo bem?", "Oi, [NOME_1]! Tudo bem?"},
 		{"greeting on its own line", "Bom dia, Jorel\nSegue o contrato", "Bom dia, [NOME_1]\nSegue o contrato"},
 		{"ambiguous first name with a person's context", "Falei com a Marina. Oi, Clara, tudo certo", "Falei com a [NOME_1]. Oi, [NOME_2], tudo certo"},
+		{"job after the name", "Cliente João Silva Gerente", "Cliente [NOME_1] Gerente"},
+		{"label without accent", "Nome: Kiyomi Zanetti PROFISSAO Pintora", "Nome: [NOME_1] PROFISSAO Pintora"},
 		{"nicknames", "O Tião falou com o Zé e a Aninha", "O [NOME_1] falou com o [NOME_2] e a [NOME_3]"},
 		{"sentence in capital letters", "CARLOS PAGOU O BOLETO", "[NOME_1] PAGOU O BOLETO"},
 		{"client in capital letters", "CLIENTE JOÃO KOWALSKI NÃO PAGOU. CLIENTE PEDIU PRAZO", "CLIENTE [NOME_1] NÃO PAGOU. CLIENTE PEDIU PRAZO"},

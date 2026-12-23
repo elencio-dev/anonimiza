@@ -389,7 +389,8 @@ var (
 		idade cidade estado bairro sexo profissao cargo status id codigo cliente paciente titular responsavel usuario
 		senhor senhora sr sra dr dra rua avenida av pedido contrato nao sim presidente diretor diretora gerente fumaca`)
 
-	// firstNames and surnames are common in Brazil, without accents.
+	// firstNames and surnames are common in Brazil, without accents. Some of the first
+	// names were seen in the ranking of IBGE, "Nomes no Brasil" (censo2022.ibge.gov.br/nomes).
 	firstNames = set(`abdoulaye abel abigail adailton adalberto adalgisa adao adebayo adelaide adelia adelina adelino adelmo ademar
 		ademilson ademir adenilson aderbal adilson adolfo adriana adriano adrieli agatha agenor agnaldo agostinho ahmed
 		aida ailton akemi akira alan alana albertina alberto albino alcides aldair aldenora aldo alejandro alessandra
