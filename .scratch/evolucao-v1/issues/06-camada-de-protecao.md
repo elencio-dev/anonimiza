@@ -4,10 +4,10 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O servidor externo nunca recebe os valores detectados
-- [ ] Pedidos não inspecionáveis falham sem chegar ao servidor
-- [ ] Usuários que compartilham o cliente ficam isolados
-- [ ] A aplicação pode negar a reversão
-- [ ] Marcadores levemente alterados são revertidos
+- [x] O servidor externo nunca recebe os valores detectados
+- [x] Pedidos não inspecionáveis falham sem chegar ao servidor
+- [x] Usuários que compartilham o cliente ficam isolados
+- [x] A aplicação pode negar a reversão
+- [x] Marcadores levemente alterados são revertidos
