@@ -1,0 +1,259 @@
+Oi {{NOME:Camila}}, tudo bem? Consegue me mandar a planilha de novembro ainda hoje?
+---
+Bom dia, gostaria de saber se o meu exame já ficou pronto. Meu nome é {{NOME:Sebastião Correia}}, CPF {{CPF:529.982.247-25}}
+---
+amor, a {{NOME:Helena}} dormiu agora, quando chegar entra sem fazer barulho
+---
+O {{NOME:Fábio}} avisou que vai atrasar uns 20 minutos, pode começar sem ele
+---
+Oi vizinha, aqui é a {{NOME:Solange}} do 104. Chegou uma caixa sua aqui em casa por engano
+---
+Gente, sábado é aniversário do {{NOME:Murilo}}, vamos fazer uma vaquinha pro presente?
+---
+boa noite, vocês entregam no {{ENDERECO:Rua das Palmeiras, 88}}? É pra {{NOME:Letícia}}
+---
+filho, liga pra sua avó {{NOME:Zulmira}}, ela perguntou de vc de novo
+---
+A {{NOME:Tainá}} e o {{NOME:Rodrigo}} já confirmaram o jantar, falta só vocês
+---
+Oi, vim pelo anúncio da bicicleta. Ainda tem? Sou o {{NOME:Anderson}}, meu zap é {{TELEFONE:(31) 98877-6655}}
+---
+pode deixar com a {{NOME:nanda}} que ela sabe onde guardar
+---
+Prof, o {{NOME:Bernardo}} não vai à aula hoje, está com conjuntivite. Obrigada, {{NOME:Priscila}} (mãe)
+---
+To na fila do banco ainda, pede pro {{NOME:Vini}} abrir a loja
+---
+{{NOME:Ivone}}, o encanador pode ir aí quinta de manhã?
+---
+Bom dia! Preciso trocar o titular da conta para {{NOME:Hiroshi Watanabe}}, email {{EMAIL:hiroshi.w@exemplo.com}}
+---
+O pai da {{NOME:Manu}} vai levar as meninas e eu busco, pode ser?
+---
+esqueci meu casaco na casa da {{NOME:lari}}, se for lá pega pra mim
+---
+Seu {{NOME:Osvaldo}}, bom dia, o carro do senhor ficou pronto. Pode vir buscar até as 18h
+---
+A reunião com a {{NOME:Beatriz Fontenele}} foi remarcada pra terça às 10h
+---
+nossa hoje encontrei o {{NOME:Cadu}} no metrô, fazia uns 5 anos que não via ele
+---
+Boa tarde, falo com a dona {{NOME:Creusa}}? É sobre a entrega da máquina de lavar
+---
+Mandei o contrato pro {{NOME:Leandro}} assinar, assim que voltar te aviso
+---
+moça meu nome ta errado no cadastro, é {{NOME:Kethellyn Barros}} com dois L
+---
+{{NOME:Pri}}, comprei o remédio da mãe, deixei em cima da pia
+---
+O {{NOME:Giovanni Bianchi}} assume o turno da noite a partir de segunda
+---
+quem ficou de trazer o carvão foi o {{NOME:beto}} ou o {{NOME:nando}}?
+---
+Oi, sou a {{NOME:Aparecida}}, faço faxina na casa da {{NOME:Renata}}. Ela me passou seu contato
+---
+Doutor {{NOME:Emerson}}, a febre dela baixou mas continua com tosse. Precisa voltar aí?
+---
+A minha irmã {{NOME:Ingrid}} se mudou pra {{CIDADE:Londrina}} mês passado, tá amando
+---
+Feliz aniversário, {{NOME:Verinha}}! Que Deus te abençoe muito, saudades de você
+---
+o tio {{NOME:Nivaldo}} mandou foto da pescaria, cada peixe enorme
+---
+segue meu email de novo {{EMAIL:samuel.teste@exemplo.com.br}}, o outro voltou. Abraço, {{NOME:Samuel}}
+---
+Alguém sabe se a {{NOME:Fatou}} já chegou de viagem? O voo dela era de madrugada
+---
+vou pedir pro {{NOME:Tuca}} dar uma olhada no chuveiro, ele entende dessas coisas
+---
+Pessoal da limpeza, a {{NOME:Marinalva}} está de férias até dia 20, quem cobre é o {{NOME:Josué}}
+---
+A {{NOME:Ester}} passou no vestibular!!! Medicina!! To chorando aqui
+---
+Bom dia, tudo bem? O {{NOME:Wellington}} da oficina me indicou o senhor pra fazer a pintura
+---
+oi td bem? vc é a {{NOME:Raquel}} que vende bolo de pote?
+---
+Oi {{NOME:Débora}}, bom dia
+Bom diaa
+Conseguiu falar com o {{NOME:Régis}}?
+Falei ontem à noite, ele topou fazer o orçamento
+Ótimo! Pede pro {{NOME:Régis}} mandar por email que eu aprovo hoje
+Pode deixar
+---
+Atendente: Olá, bem-vindo à Conecta Fibra. Qual o seu nome?
+Cliente: {{NOME:Adriana Siqueira}}
+Atendente: Obrigado, {{NOME:Adriana}}. Pode informar o CPF do titular?
+Cliente: {{CPF:52998224725}}
+Atendente: {{NOME:Adriana}}, localizei uma instabilidade na sua região. A previsão é normalizar até as 20h.
+Cliente: tá bom, obrigada
+---
+mãe vc ta em casa?
+to sim pq
+a {{NOME:Clarinha}} esqueceu a lancheira aí
+vi aqui, quer q eu leve na escola?
+quer sim, por favor. entrega pra tia {{NOME:Rute}} no portão
+ta bom, já vou. a {{NOME:Clarinha}} come o que se não tiver lanche?
+a escola dá fruta, mas ela é enjoada
+---
+{{NOME:Paulo Sérgio}}: Bom dia equipe, quem fecha o caixa hoje?
+{{NOME:Michele}}: Eu fecho
+{{NOME:Paulo Sérgio}}: Obrigado {{NOME:Michele}}. O malote passa às 16h
+{{NOME:Michele}}: Ok, deixo separado
+{{NOME:Ícaro}}: faltou troco de 5 aqui no 2
+---
+Oi, a {{NOME:Fernanda}} tá aí com você?
+Não, saiu faz meia hora
+Ela não atende o celular
+Deve tá dirigindo. A {{NOME:Fernanda}} sempre deixa no silencioso
+Se ela voltar fala pra me ligar
+Falo sim
+---
+Boa tarde, é da clínica veterinária?
+Boa tarde! Isso mesmo, em que posso ajudar?
+Queria marcar banho pro meu cachorro, em nome de {{NOME:Gustavo Peçanha}}
+Claro, {{NOME:Gustavo}}. Sábado às 9h fica bom?
+Fica ótimo
+Agendado então. Precisa de um telefone de contato
+{{TELEFONE:21 97766-5544}}
+---
+vc soube do {{NOME:Damião}}?
+não, q foi
+foi promovido, agora é supervisor lá na fábrica
+aaah q bom, ele merece demais
+pois é, o {{NOME:damião}} rala muito
+vamo marcar uma cerveja pra comemorar
+bora, chama o {{NOME:Renan}} tb
+---
+Bom dia, {{NOME:Lívia}}. O cliente aprovou a arte?
+Aprovou com uma alteração, quer o logo maior
+Só isso?
+Só. O {{NOME:Otávio}} já está mexendo no arquivo
+Perfeito, quando o {{NOME:Otávio}} terminar me manda o PDF
+Mando sim, até as 15h chega aí
+---
+Oii, aqui é a {{NOME:Jaque}}, do curso de inglês
+oi {{NOME:jaque}}!! sumida
+haha pois é. vc ainda tem o livro do módulo 3?
+tenho, emprestei pro {{NOME:Heitor}} mas ele devolve essa semana
+se puder me emprestar depois agradeço
+claro, assim q o {{NOME:heitor}} me devolver eu te chamo
+---
+Grupo da família: a consulta do vô é amanhã às 8
+Quem leva?
+Eu levo, mas preciso que alguém busque
+O {{NOME:Tadeu}} busca, ele tá de folga
+{{NOME:Tadeu}}, confirma aí
+confirmado, 10h eu tô lá
+Leva a carteirinha do vô {{NOME:Anselmo}}, tá na gaveta da sala
+---
+Olá, comprei uma cadeira e veio sem os parafusos
+Sinto muito pelo transtorno! Pode me passar seu nome completo?
+{{NOME:Noêmia Tavares de Brito}}
+Obrigada, dona {{NOME:Noêmia}}. Vou enviar as peças para {{ENDERECO:Rua Sete Lagoas, 340, apto 12}}, certo?
+Isso mesmo
+Prazo de 5 dias úteis. Mais alguma coisa, dona {{NOME:Noêmia}}?
+Não, só isso, obrigada
+---
+[09:12, 11/08/2026] {{NOME:Caetano}}: alguém viu a chave do almoxarifado?
+[09:13, 11/08/2026] {{NOME:Suelen}} RH: tava com o {{NOME:Edimar}} ontem
+[09:15, 11/08/2026] {{NOME:Caetano}}: ele disse que devolveu
+[09:20, 11/08/2026] {{NOME:Edimar}}: devolvi na recepção, tá na primeira gaveta
+[09:22, 11/08/2026] {{NOME:Caetano}}: achei, valeu {{NOME:Edimar}}
+---
+amiga vc não vai acreditar
+fala logo
+o {{NOME:Ruan}} me mandou mensagem
+MENTIRA. depois de 3 meses???
+pois é, falou q tá com saudade
+não responde. sério. lembra do que o {{NOME:Ruan}} fez no carnaval
+eu sei, eu sei
+---
+Boa noite, professora. Sou o pai do {{NOME:Joaquim}}, do 4º ano
+Boa noite! Aconteceu alguma coisa?
+O {{NOME:Joaquim}} falou que a prova de matemática foi adiada, é isso mesmo?
+Foi sim, passou para o dia 14
+Ah, que bom, ele achou que tinha entendido errado
+Pode ficar tranquilo. Ele e a {{NOME:Olívia}} inclusive vão apresentar o trabalho antes
+---
+oi seu {{NOME:Ademir}}, o portão da garagem travou de novo
+Bom dia. Já chamei o técnico
+que horas ele vem?
+Entre 13 e 15h. O nome dele é {{NOME:Claudemir}}
+blz, vou deixar avisado na portaria. {{NOME:Claudemir}} né?
+Isso
+---
+{{NOME:Nathália}}, a {{NOME:Xiomara}} mandou o relatório?
+Ainda não, ela disse que manda até o fim do dia
+Ela costuma cumprir?
+Costuma, a {{NOME:Xiomara}} é bem organizada
+Tá, então espero
+---
+Oi, você que é o {{NOME:Mohamed}} do frete?
+Sou eu sim, pode falar
+Preciso levar uma geladeira e um sofá do {{ENDERECO:Avenida Brasil, 1500}} até o Jardim América
+Consigo no sábado, fica 280
+Fechado. Meu nome é {{NOME:Talita}}, {{NOME:Mohamed}}, qualquer coisa me chama nesse número
+Combinado, {{NOME:Talita}}
+---
+Bom dia! O pão de queijo da Forno de Minas tá em promoção no mercado, 12 reais o pacote
+---
+alguém tem carregador de iPhone pra emprestar? o meu quebrou
+---
+O Palmeiras jogou muito ontem, 3 a 0 foi pouco
+---
+Peguei trânsito na Marginal Tietê inteira, chego em meia hora
+---
+Vocês abrem no feriado de Corpus Christi?
+---
+tô vendo passagem pra Fortaleza em janeiro, tá um absurdo de caro
+---
+A Netflix aumentou de novo, vou cancelar e ficar só com a Globoplay
+---
+O boleto do condomínio vence amanhã, não esquece
+---
+Fui no Outback do shopping Morumbi e a fila tava de 2 horas
+---
+Trouxe Leite Ninho e Nescau, faltou só o café Pilão
+---
+vai chover o fim de semana todo, melhor deixar a praia pra outro dia
+---
+A linha do ônibus que vai pra Avenida Paulista mudou, agora passa pela Consolação
+---
+Boa tarde, gostaria de saber o prazo de entrega para o CEP de vocês no centro de Curitiba, é retirada na loja?
+---
+O notebook da Dell chegou com a tela riscada, já abri reclamação no Mercado Livre
+---
+grêmio e inter domingo, ninguém marca nada nesse horário pelo amor de deus
+---
+O remédio acabou na Drogasil, mas a Pague Menos da esquina tem
+---
+Compra um vaso de orquídea e um de lavanda pra varanda, a samambaia morreu
+---
+Vai ter missa de Nossa Senhora Aparecida às 19h e depois barraquinha de pastel
+---
+tentei pagar no Nubank e caiu o sistema, vou tentar pelo Bradesco
+---
+Alguém recomenda hotel em Gramado? Queremos ir no Natal Luz
+---
+O carro tá fazendo um barulho estranho, acho que é a correia. É um Fiat Palio 2012
+---
+Chefe, terminei o relatório de vendas, subi na pasta do Drive
+---
+A escola pediu lápis Faber-Castell e um caderno de 96 folhas da Tilibra
+---
+Fechei a academia Smart Fit do lado da estação Santa Cruz, bem mais perto
+---
+oi, a pizza de calabresa vem com cebola?
+Vem sim, mas pode tirar
+então quero uma grande sem cebola e uma Coca de 2 litros
+Fica 68 reais, entrega em 50 minutos
+pode mandar, pago no pix
+---
+Pessoal, o Atacadão tá com arroz Tio João a 22 reais
+Quantos quilos?
+5kg
+Vale a pena, pega dois pra mim
+Fechou, passo lá depois do trabalho
+---
+Assisti Central do Brasil ontem, que filme lindo, chorei no final
