@@ -37,12 +37,13 @@ The official Python libraries of OpenAI and Anthropic, with complete and streami
 
 ## Limits
 
+- When it stops, it waits up to 30 seconds for the answers still arriving. A second Ctrl+C ends it at once.
 - It has no login. Keep it on `127.0.0.1`: whoever reaches the address can use it, and the connection to it is not encrypted.
 - It refuses requests from web pages and WebSocket connections, such as those of realtime APIs.
 - Each request uses its own session. AI clients send the whole conversation every time, so the markers stay the same.
 
 ## Conversations kept by the service
 
-Some APIs keep the conversation, as OpenAI does with `previous_response_id` and `conversation`. There, `[CPF_1]` of an earlier request may be another person's, and **the answer may show one person's data in place of another's**. The proxy warns once when it sees one of these two fields, but does not refuse the request. It does not recognize other ways of continuing a conversation, such as an address with its identifier.
+Some APIs keep the conversation, as OpenAI does with `previous_response_id` and `conversation`. There, `[CPF_1]` of an earlier request may be another person's, and the answer could show one person's data in place of another's. **The proxy refuses requests with one of these two fields**, with status 422, and nothing is sent. It does not recognize other ways of continuing a conversation, such as an address with its identifier.
 
-For these APIs, use `-pseudonyms`. A marker from an earlier request then stays in the answer as it is, instead of becoming the data of someone else. In return, the service can tell that two requests are about the same person. Use a different key from the one of your logs, so that they cannot be matched. The original comes back with the first spelling seen in the request: `52998224725` may return as `529.982.247-25`.
+For these APIs, send the whole conversation in each request or use `-pseudonyms`. A marker from an earlier request then stays in the answer as it is, instead of becoming the data of someone else. In return, the service can tell that two requests are about the same person. Use a different key from the one of your logs, so that they cannot be matched. The original comes back with the first spelling seen in the request: `52998224725` may return as `529.982.247-25`.

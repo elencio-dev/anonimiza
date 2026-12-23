@@ -37,12 +37,13 @@ As bibliotecas oficiais em Python da OpenAI e da Anthropic, com respostas comple
 
 ## Limites
 
+- Ao parar, ele espera até 30 segundos pelas respostas que ainda estão chegando. Um segundo Ctrl+C o encerra na hora.
 - Ele não tem login. Mantenha-o em `127.0.0.1`: quem alcança o endereço consegue usá-lo, e a conexão até ele não é criptografada.
 - Ele recusa pedidos de páginas web e conexões WebSocket, como as de APIs em tempo real.
 - Cada pedido usa uma sessão própria. Os clientes de IA enviam a conversa inteira a cada vez, então os marcadores se mantêm.
 
 ## Conversas guardadas pelo serviço
 
-Algumas APIs guardam a conversa, como a OpenAI com `previous_response_id` e `conversation`. Nelas, o `[CPF_1]` de um pedido anterior pode ser de outra pessoa, e **a resposta pode mostrar o dado de uma no lugar do da outra**. O proxy avisa uma vez quando vê um desses dois campos, mas não recusa o pedido. Ele não reconhece outras formas de continuar uma conversa, como um endereço com o identificador dela.
+Algumas APIs guardam a conversa, como a OpenAI com `previous_response_id` e `conversation`. Nelas, o `[CPF_1]` de um pedido anterior pode ser de outra pessoa, e a resposta poderia mostrar o dado de uma no lugar do da outra. **O proxy recusa pedidos com um desses dois campos**, com o código 422, e nada é enviado. Ele não reconhece outras formas de continuar uma conversa, como um endereço com o identificador dela.
 
-Para essas APIs, use `-pseudonyms`. O marcador de um pedido anterior então fica na resposta como está, em vez de virar o dado de outra pessoa. Em troca, o serviço consegue saber que dois pedidos falam da mesma pessoa. Use uma chave diferente da dos seus logs, para que eles não possam ser cruzados. O original volta com a primeira grafia vista no pedido: `52998224725` pode voltar como `529.982.247-25`.
+Para essas APIs, envie a conversa inteira em cada pedido ou use `-pseudonyms`. O marcador de um pedido anterior então fica na resposta como está, em vez de virar o dado de outra pessoa. Em troca, o serviço consegue saber que dois pedidos falam da mesma pessoa. Use uma chave diferente da dos seus logs, para que eles não possam ser cruzados. O original volta com a primeira grafia vista no pedido: `52998224725` pode voltar como `529.982.247-25`.

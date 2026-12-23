@@ -50,12 +50,14 @@ func TestTextThatIsNotUTF8(t *testing.T) {
 		return b.String()
 	}
 	for _, input := range []string{"Jo\xe3o", inUTF16("CPF 529.982.247-25"), inUTF16("\ufeffJoão")} {
-		if code, _, errOutput := runWith(strings.NewReader(input)); code != 0 || !strings.Contains(errOutput, notUTF8) {
-			t.Errorf("%q: code %d, errors %q", input, code, errOutput)
+		code, output, errOutput := runWith(strings.NewReader(input), "-context")
+		if code != 1 || output != "" || !strings.Contains(errOutput, "Convert it") || strings.Contains(errOutput, "529") {
+			t.Errorf("%q: code %d, output %q, errors %q", input, code, output, errOutput)
 		}
 	}
-	if _, _, errOutput := runWith(strings.NewReader("\ufeffação 日本 🙂")); strings.Contains(errOutput, notUTF8) {
-		t.Errorf("warning about a valid text: %q", errOutput)
+	const valid = "\ufeffação 日本 🙂"
+	if code, output, _ := runWith(strings.NewReader(valid)); code != 0 || output != valid {
+		t.Errorf("valid text: code %d, output %q", code, output)
 	}
 }
 

@@ -18,7 +18,6 @@ import (
 	"os/signal"
 	"sort"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -52,15 +51,21 @@ and, in the program, use http://127.0.0.1:8787/v1 as the base URL.
 Documentation: https://elencio-dev.github.io/anonimiza/proxy/
 `
 
-const (
-	notLookedFor = "not looked for: names, addresses, cards and other kinds (use -context)\n"
-	keptHistory  = "warning: this request continues a conversation kept by the service. Without -pseudonyms, " +
-		"an answer may show one person's data in place of another's\n"
-)
+const notLookedFor = "not looked for: names, addresses, cards and other kinds (use -context)\n"
+
+// stopLimit is how long the answers still arriving have to end when the proxy stops.
+var stopLimit = 30 * time.Second
+
+// refusals are the errors whose message can be shown: they have no data or address.
+var refusals = []error{protect.ErrNotInspectable, protect.ErrPersonalDataInURL, protect.ErrEmbeddedFile, protect.ErrTooLarge, errKeptHistory}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go func() {
+		<-ctx.Done()
+		stop() // the second signal ends the program at once
+	}()
 	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr))
 }
 
@@ -133,7 +138,7 @@ func run(ctx context.Context, args []string, output, errOutput io.Writer) int {
 		transport.Audit = func(e protect.Event) { logger.Print(describe(e)) }
 	}
 	if !*pseudonyms {
-		transport.Base = &historyWatcher{warn: func() { fmt.Fprint(errOutput, keptHistory) }}
+		transport.Base = withoutHistory{}
 	}
 	server := &http.Server{Handler: newProxy(service, transport), ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog: log.New(io.Discard, "", 0)}
@@ -143,9 +148,10 @@ func run(ctx context.Context, args []string, output, errOutput io.Writer) int {
 	go func() {
 		defer close(stopped)
 		<-ctx.Done()
-		limit, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		limit, cancel := context.WithTimeout(context.Background(), stopLimit)
 		defer cancel()
 		if server.Shutdown(limit) != nil {
+			logger.Print("warning: stopped before some answers ended")
 			server.Close()
 		}
 	}()
@@ -167,7 +173,7 @@ func newProxy(service *url.URL, transport http.RoundTripper) http.Handler {
 		ErrorLog:      log.New(io.Discard, "", 0),
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			status, message := http.StatusBadGateway, "the service did not answer"
-			for _, known := range []error{protect.ErrNotInspectable, protect.ErrPersonalDataInURL, protect.ErrEmbeddedFile, protect.ErrTooLarge} {
+			for _, known := range refusals {
 				if errors.Is(err, known) {
 					status, message = http.StatusUnprocessableEntity, known.Error()
 				}
@@ -187,21 +193,30 @@ func newProxy(service *url.URL, transport http.RoundTripper) http.Handler {
 	})
 }
 
-// historyWatcher calls warn once, at the first request that continues a conversation kept
-// by the service. There, [CPF_1] is from another request and may be of someone else.
-type historyWatcher struct {
-	once sync.Once
-	warn func()
-}
+// errKeptHistory refuses what continues a conversation kept by the service. There,
+// [CPF_1] is from another request, and the answer could show the CPF of someone else.
+var errKeptHistory = errors.New("this request continues a conversation kept by the service, where the data of different people " +
+	"could be mixed. Start the proxy with -pseudonyms, or send the whole conversation")
 
-func (h *historyWatcher) RoundTrip(r *http.Request) (*http.Response, error) {
-	if r.GetBody != nil {
-		if body, err := r.GetBody(); err == nil {
-			content, _ := io.ReadAll(body)
-			body.Close()
-			if usesHistory(content) {
-				h.once.Do(h.warn)
-			}
+// withoutHistory sends the requests, already anonymized, that do not use errKeptHistory.
+type withoutHistory struct{}
+
+func (withoutHistory) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Body != nil && r.Body != http.NoBody {
+		if r.GetBody == nil {
+			return nil, protect.ErrNotInspectable
+		}
+		body, err := r.GetBody()
+		if err != nil {
+			return nil, err
+		}
+		defer body.Close()
+		content, err := io.ReadAll(body)
+		if err != nil {
+			return nil, err
+		}
+		if usesHistory(content) {
+			return nil, errKeptHistory
 		}
 	}
 	return http.DefaultTransport.RoundTrip(r)
@@ -227,12 +242,13 @@ func describe(e protect.Event) string {
 	}
 	sort.Strings(kinds)
 	result := fmt.Sprint(e.Status)
-	switch {
-	case errors.Is(e.Err, protect.ErrNotInspectable), errors.Is(e.Err, protect.ErrPersonalDataInURL),
-		errors.Is(e.Err, protect.ErrEmbeddedFile), errors.Is(e.Err, protect.ErrTooLarge):
-		result = e.Err.Error()
-	case e.Err != nil:
+	if e.Err != nil {
 		result = "failed" // the error may have the address
+		for _, known := range refusals {
+			if errors.Is(e.Err, known) {
+				result = known.Error()
+			}
+		}
 	}
 	return fmt.Sprintf("%s %s replaced=[%s] %s", e.Method, result, strings.Join(kinds, " "), e.Duration.Round(time.Millisecond))
 }

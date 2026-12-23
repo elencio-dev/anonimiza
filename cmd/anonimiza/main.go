@@ -31,14 +31,13 @@ Example: anonimiza -context < input.txt > output.txt
 Documentation: https://elencio-dev.github.io/anonimiza/cli/
 `
 
-const (
-	notUTF8      = "warning: the input is not UTF-8 text, so detection may miss most of it. Convert it to UTF-8 and run again\n"
-	notLookedFor = "not looked for: names, addresses, cards and other kinds (use -context)\n"
-)
+const notLookedFor = "not looked for: names, addresses, cards and other kinds (use -context)\n"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
+
+var errNotUTF8 = errors.New("the input is not UTF-8 text, so detection would miss most of it. Convert it first, for example with iconv")
 
 // run returns the exit code: 0 on success, 1 on failure and 2 on incorrect usage.
 func run(args []string, input io.Reader, output, errOutput io.Writer) int {
@@ -98,15 +97,15 @@ func run(args []string, input io.Reader, output, errOutput io.Writer) int {
 	if err != nil {
 		return fail(1, err)
 	}
+	// Text in UTF-16 may be valid UTF-8, with a zero byte after each letter.
+	if !utf8.Valid(text) || bytes.IndexByte(text, 0) >= 0 {
+		return fail(1, errNotUTF8)
+	}
 	safe, session := anonimiza.Anonymize(string(text), options...)
 	if _, err := io.WriteString(output, safe); err != nil {
 		return fail(1, err)
 	}
 	fmt.Fprintln(errOutput, "found:", session.Counts())
-	// Text in UTF-16 may be valid UTF-8, with a zero byte after each letter.
-	if !utf8.Valid(text) || bytes.IndexByte(text, 0) >= 0 {
-		fmt.Fprint(errOutput, notUTF8)
-	}
 	if !*contextual && len(text) > 0 {
 		fmt.Fprint(errOutput, notLookedFor)
 	}

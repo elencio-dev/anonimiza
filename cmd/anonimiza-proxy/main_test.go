@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -183,16 +184,13 @@ func send(t *testing.T, address, body string) string {
 
 func TestPseudonymsDoNotMixPeople(t *testing.T) {
 	t.Setenv("ANONIMIZA_KEY", strings.Repeat("k", 32))
-	address, logs := start(t, "-to", historyService(t).URL, "-pseudonyms")
+	address, _ := start(t, "-to", historyService(t).URL, "-pseudonyms")
 	if a := send(t, address, `{"input":"CPF 529.982.247-25;"}`); !strings.Contains(a, "529.982.247-25") {
 		t.Errorf("not restored in the same request: %s", a)
 	}
 	b := send(t, address, `{"previous_response_id":"r1","input":"CPF 111.444.777-35;"}`)
 	if strings.Count(b, "111.444.777-35") != 1 || !strings.Contains(b, "[CPF_") {
 		t.Errorf("answer with the data of someone else: %s", b)
-	}
-	if strings.Contains(logs.String(), "conversation") {
-		t.Errorf("warning with pseudonyms: %s", logs)
 	}
 }
 
@@ -207,19 +205,90 @@ func TestPseudonymsWithoutValidKey(t *testing.T) {
 	}
 }
 
-func TestWarningAboutHistoryKeptByTheService(t *testing.T) {
-	address, logs := start(t, "-to", historyService(t).URL, "-quiet")
-	for _, body := range []string{`{"input":"a"}`, `{"input":"a","previous_response_id":null}`, `{"input":"a","conversation":""}`, `{"input":"a","conversation":{}}`, `{"input":"previous_response_id"}`} {
-		if send(t, address, body); strings.Contains(logs.String(), "conversation") {
-			t.Fatalf("%s: warning: %s", body, logs)
+func TestHistoryKeptByTheServiceIsRefused(t *testing.T) {
+	var received atomic.Int32
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { received.Add(1) }))
+	defer service.Close()
+	address, logs := start(t, "-to", service.URL)
+	for _, body := range []string{
+		`{"input":"ana@x.com","previous_response_id":"r-secret"}`, `{"input":"a","conversation":"r-secret"}`, `{"input":"a","conversation":{"id":"r-secret"}}`,
+	} {
+		resp, err := http.Post(address, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		answer, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 422 || !strings.Contains(string(answer), "-pseudonyms") {
+			t.Errorf("%s: %d %s", body, resp.StatusCode, answer)
 		}
 	}
-	for _, body := range []string{`{"input":"ana@x.com","previous_response_id":"r-secret"}`, `{"input":"ana@x.com","conversation":{"id":"r-secret"}}`} {
-		if a := send(t, address, body); !strings.Contains(a, "ana@x.com") {
-			t.Errorf("not answered: %s", a)
-		}
+	if n := received.Load(); n != 0 {
+		t.Errorf("the service received %d requests", n)
 	}
-	if l := logs.String(); strings.Count(l, "conversation") != 1 || strings.Contains(l, "secret") || strings.Contains(l, "ana@") {
+	if l := logs.String(); !strings.Contains(l, "-pseudonyms") || strings.Contains(l, "secret") || strings.Contains(l, "ana@") {
 		t.Errorf("logs %q", l)
+	}
+	for _, body := range []string{
+		`{"input":"a"}`, `{"previous_response_id":null}`, `{"conversation":""}`, `{"conversation":{}}`, `{"input":"previous_response_id"}`, `[1]`,
+	} {
+		if send(t, address, body); received.Swap(0) != 1 {
+			t.Errorf("%s: not sent", body)
+		}
+	}
+}
+
+func TestStopWaitsForAnswers(t *testing.T) {
+	defer func(d time.Duration) { stopLimit = d }(stopLimit)
+	for _, tt := range []struct {
+		limit time.Duration
+		cut   bool
+	}{{10 * time.Second, false}, {50 * time.Millisecond, true}} {
+		stopLimit = tt.limit
+		started, finish := make(chan bool), make(chan bool)
+		service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			io.WriteString(w, "a")
+			w.(http.Flusher).Flush()
+			started <- true
+			<-finish
+			io.WriteString(w, "b")
+		}))
+		ctx, stop := context.WithCancel(context.Background())
+		output, logs, done := &buffer{}, &buffer{}, make(chan int, 1)
+		go func() {
+			done <- run(ctx, []string{"-to", service.URL, "-listen", "127.0.0.1:0", "-context"}, output, logs)
+		}()
+		var address string
+		for address == "" {
+			time.Sleep(5 * time.Millisecond)
+			address = regexp.MustCompile(`http://127\.0\.0\.1:\d+`).FindString(output.String())
+		}
+		answer := make(chan string, 1)
+		go func() {
+			resp, err := http.Get(address)
+			if err != nil {
+				answer <- ""
+				return
+			}
+			defer resp.Body.Close()
+			b, _ := io.ReadAll(resp.Body)
+			answer <- string(b)
+		}()
+		<-started
+		stop()
+		if !tt.cut {
+			time.Sleep(50 * time.Millisecond)
+			close(finish)
+		}
+		if a := <-answer; (a == "ab") == tt.cut {
+			t.Errorf("limit %v: answer %q", tt.limit, a)
+		}
+		if code := <-done; code != 0 || strings.Contains(logs.String(), "stopped before") != tt.cut {
+			t.Errorf("limit %v: code %d, logs %q", tt.limit, code, logs)
+		}
+		if tt.cut {
+			close(finish)
+		}
+		service.Close()
 	}
 }
