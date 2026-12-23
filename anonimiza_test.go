@@ -58,6 +58,16 @@ func TestMarcadorJaExistente(t *testing.T) {
 	}
 }
 
+// Um tipo cujo marcador reMarcador não reconhece nunca seria revertido.
+func TestMarcadorDeTodoTipoEReconhecido(t *testing.T) {
+	for _, d := range detectores {
+		m := fmt.Sprintf(formatoMarcador, d.tipo, 10)
+		if reMarcador.FindString(m) != m {
+			t.Errorf("reMarcador não reconhece %q", m)
+		}
+	}
+}
+
 func TestSessaoMantemMarcadores(t *testing.T) {
 	s := NovaSessao()
 	s.Anonimizar("a@b.com")

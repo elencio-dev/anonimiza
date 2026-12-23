@@ -29,7 +29,12 @@ const (
 	Pix Tipo = "PIX"
 )
 
-var reMarcador = regexp.MustCompile(`\[(?:CPF|CNPJ|EMAIL|TELEFONE|PIX)_[0-9]+\]`)
+// Marcadores têm a forma [TIPO_N], em que TIPO usa apenas letras de A a Z.
+// reMarcador reconhece só a forma: quem decide se um marcador pertence à sessão
+// é Sessao.porMarcador.
+const formatoMarcador = "[%s_%d]"
+
+var reMarcador = regexp.MustCompile(`\[[A-Z]+_[0-9]+\]`)
 
 // Sessao guarda, somente em memória, a relação entre marcadores e valores.
 // Use a mesma sessão em uma conversa para que um valor repetido receba sempre
@@ -84,9 +89,8 @@ func Anonimizar(texto string, opcoes ...Opcao) (string, *Sessao) {
 
 // Anonimizar troca os dados detectados por marcadores como [CPF_1].
 func (s *Sessao) Anonimizar(texto string) string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
+	// ignorados não muda depois de NovaSessao, então a detecção, que é a parte
+	// demorada, dispensa a trava.
 	achados := detectar(texto, s.ignorados)
 	if len(achados) == 0 {
 		return texto
@@ -98,7 +102,11 @@ func (s *Sessao) Anonimizar(texto string) string {
 		reservados[m] = true
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	var b strings.Builder
+	b.Grow(len(texto))
 	pos := 0
 	for _, a := range achados {
 		b.WriteString(texto[pos:a.inicio])
@@ -116,7 +124,7 @@ func (s *Sessao) marcador(t Tipo, valor string, reservados map[string]bool) stri
 	}
 	for {
 		s.ultimo[t]++
-		m := fmt.Sprintf("[%s_%d]", t, s.ultimo[t])
+		m := fmt.Sprintf(formatoMarcador, t, s.ultimo[t])
 		if reservados[m] {
 			continue
 		}
