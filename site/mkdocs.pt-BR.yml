@@ -44,3 +44,4 @@ nav:
       - Pseudônimos normalizados: decisions/0001.md
       - Detecção por contexto opcional: decisions/0002.md
       - Recusar o que não se inspeciona: decisions/0003.md
+      - Marcadores e pseudônimos estáveis: decisions/0004.md

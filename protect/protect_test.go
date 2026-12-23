@@ -1,13 +1,18 @@
 package protect_test
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/elencio-dev/anonimiza"
@@ -366,4 +371,93 @@ func TestOnlyEncodedValuesPassIntact(t *testing.T) {
 			t.Errorf("leaked: %q", got)
 		}
 	}
+}
+
+// echoBase answers each request with its own body, like an AI that repeats it.
+type echoBase struct{ sent func([]byte) }
+
+func (b echoBase) RoundTrip(req *http.Request) (*http.Response, error) {
+	body, err := io.ReadAll(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	if b.sent != nil {
+		b.sent(body)
+	}
+	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(bytes.NewReader(body)), Request: req}, nil
+}
+
+func echoJSON(t *testing.T, tr http.RoundTripper, ctx context.Context, body []byte) []byte {
+	t.Helper()
+	req, err := http.NewRequestWithContext(ctx, "POST", "http://ai.test/", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := tr.RoundTrip(req)
+	if err != nil {
+		t.Error(err)
+		return nil
+	}
+	defer resp.Body.Close()
+	out, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Error(err)
+	}
+	return out
+}
+
+// Users share the http.Client, each with a session. Nobody sees another's data.
+func TestConcurrentConversationsAreIsolated(t *testing.T) {
+	tr := &protect.Transport{Base: echoBase{sent: func(b []byte) {
+		if bytes.Contains(b, []byte("@")) {
+			t.Errorf("sent unprotected: %s", b)
+		}
+	}}}
+	var wg sync.WaitGroup
+	for u := 0; u < 8; u++ {
+		ctx := protect.WithSession(context.Background(), anonimiza.NewSession())
+		for g := 0; g < 2; g++ { // each user makes simultaneous requests
+			wg.Add(1)
+			go func(u, g int) {
+				defer wg.Done()
+				for i := 0; i < 25; i++ {
+					body := fmt.Sprintf(`{"input":"u%d-%d-%d@x.com"}`, u, g, i)
+					if got := echoJSON(t, tr, ctx, []byte(body)); string(got) != body {
+						t.Errorf("got %s, want %s", got, body)
+					}
+				}
+			}(u, g)
+		}
+	}
+	wg.Wait()
+}
+
+func FuzzJSONRoundTrip(f *testing.F) {
+	f.Add("content", "CPF 529.982.247-25 [CPF_1]", `C:\ana@x.com`)
+	f.Add("nome", "Zuleica Prado", "CPF_1")
+	f.Fuzz(func(t *testing.T, key, first, second string) {
+		for _, s := range []string{first, second} {
+			// Text with JSON inside may come back with other escapes.
+			if s = strings.TrimSpace(s); strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[") {
+				t.Skip()
+			}
+		}
+		body, err := json.Marshal([]any{map[string]string{key: first}, second})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want, got any
+		if err := json.Unmarshal(body, &want); err != nil {
+			t.Fatal(err)
+		}
+		out := echoJSON(t, &protect.Transport{Base: echoBase{}, NewSession: contextSession}, context.Background(), body)
+		if err := json.Unmarshal(out, &got); err != nil {
+			t.Fatalf("%s became invalid: %s", body, out)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("sent %s, got back %s", body, out)
+		}
+	})
 }

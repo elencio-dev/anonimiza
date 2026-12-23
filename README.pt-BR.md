@@ -38,7 +38,7 @@ client := &http.Client{Transport: &protect.Transport{}}
 
 - A detecção não encontra tudo. Por padrão, ela não procura nomes nem endereços. Veja a [taxa de acerto](https://elencio-dev.github.io/anonimiza/pt-BR/accuracy/) e as [limitações](https://elencio-dev.github.io/anonimiza/pt-BR/limitations/), e avalie com textos seus.
 - O resultado é uma pseudonimização, não uma anonimização: há reversão. Usar a biblioteca não garante, sozinha, conformidade com a LGPD.
-- Até a v1.0.0, a API pode mudar entre versões.
+- Até a v1.0.0, a API pode mudar, mas só em uma nova versão secundária e com aviso. Veja [o que é estável](docs/pt-BR/adr/0004-marcadores-e-pseudonimos-fazem-parte-do-contrato.md).
 
 ## Documentação
 

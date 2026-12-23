@@ -19,6 +19,7 @@ func TestAnonymize(t *testing.T) {
 		{"unmasked cnpj", "cnpj 11222333000181", "cnpj [CNPJ_1]"},
 		{"alphanumeric cnpj", "12.ABC.345/01DE-35 e 12ABC34501DE35", "[CNPJ_1] e [CNPJ_2]"},
 		{"email", "fale com joao.silva+nf@empresa.com.br.", "fale com [EMAIL_1]."},
+		{"email with decomposed accent", "joa\u0303o@x.com", "[EMAIL_1]"},
 		{"email with cpf", "52998224725@x.com", "[EMAIL_1]"},
 		{"mobile", "(11) 98765-4321", "[TELEFONE_1]"},
 		{"international mobile", "+55 11 98765-4321", "[TELEFONE_1]"},

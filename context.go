@@ -9,7 +9,7 @@ import (
 // Card. Most of them rely on the surrounding words, so they are wrong more often
 // than the default kinds. Use Ignore to turn off specific ones.
 func WithContextDetection() Option {
-	return func(s *Session) { s.contextual = true }
+	return func(s *settings) { s.contextual = true }
 }
 
 // Repetitions in the expressions are bounded so that hostile texts cannot make the

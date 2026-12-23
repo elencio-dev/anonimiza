@@ -33,3 +33,11 @@ jobs:
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Fuzzing
+        if: matrix.go == 'stable'
+        run: |
+          fuzz() { go test -run '^$' -fuzz "^$1\$" -fuzztime 20s -fuzzminimizetime 1x "$2"; }
+          fuzz FuzzRoundTrip .
+          fuzz FuzzConversation .
+          fuzz FuzzPseudonyms .
+          fuzz FuzzJSONRoundTrip ./protect

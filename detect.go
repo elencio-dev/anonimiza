@@ -36,7 +36,7 @@ const digits = "0123456789"
 // The order sets the priority when two patterns compete for the same stretch.
 var detectors = append([]detector{
 	{kind: Email, requires: "@",
-		re:     regexp.MustCompile(`[\p{L}\p{N}._%+\-]+@(?:[\p{L}\p{N}][\p{L}\p{N}\-]*\.)+\p{L}{2,}`),
+		re:     regexp.MustCompile(`[\p{L}\p{M}\p{N}._%+\-]+@(?:[\p{L}\p{N}][\p{L}\p{M}\p{N}\-]*\.)+\p{L}[\p{L}\p{M}]+`),
 		accept: func(string, int, int) bool { return true }},
 	{kind: Pix, requires: "-",
 		re:     regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}`),
@@ -59,6 +59,15 @@ var detectors = append([]detector{
 		re:     regexp.MustCompile(`9[0-9]{4}[\-\x{2011}\x{2013}][0-9]{4}`),
 		accept: isolatedAnd(isDigit, anything)},
 }, contextDetectors...)
+
+// knownKinds holds every kind that sessions issue markers for.
+var knownKinds = func() map[Kind]bool {
+	kinds := map[Kind]bool{}
+	for _, d := range detectors {
+		kinds[d.kind] = true
+	}
+	return kinds
+}()
 
 func detect(text string, ignored map[Kind]bool, contextual bool) []finding {
 	var accepted []finding

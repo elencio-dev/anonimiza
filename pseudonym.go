@@ -47,15 +47,17 @@ func WithKey(c Key) Option {
 	if c.secret == nil {
 		panic("anonimiza: empty key; use NewKey")
 	}
-	return func(s *Session) { s.key = c }
+	return func(s *settings) { s.key = c }
 }
 
 // Irreversible keeps the session from storing the original values. It requires
 // WithKey: without it, NewSession panics.
 func Irreversible() Option {
-	return func(s *Session) { s.withoutValues = true }
+	return func(s *settings) { s.withoutValues = true }
 }
 
+// pseudonym is part of the public contract: any change here or in normalize changes
+// pseudonyms already recorded. See docs/adr/0004.
 func (c Key) pseudonym(t Kind, value string) string {
 	h := hmac.New(sha256.New, c.secret())
 	fmt.Fprintf(h, "%s:%s", t, normalize(t, value))
@@ -83,9 +85,10 @@ func normalize(t Kind, value string) string {
 
 // withoutAccents expects lower case text, with composed or decomposed accents.
 var withoutAccents = strings.NewReplacer(
-	"á", "a", "à", "a", "â", "a", "ã", "a", "ä", "a", "é", "e", "ê", "e", "è", "e", "ë", "e",
-	"í", "i", "ï", "i", "ó", "o", "ô", "o", "õ", "o", "ö", "o", "ú", "u", "ü", "u", "ç", "c", "ñ", "n",
-	"\u0300", "", "\u0301", "", "\u0302", "", "\u0303", "", "\u0308", "", "\u0327", "",
+	"á", "a", "à", "a", "â", "a", "ã", "a", "ä", "a", "å", "a", "é", "e", "ê", "e", "è", "e", "ë", "e",
+	"í", "i", "ì", "i", "î", "i", "ï", "i", "ó", "o", "ò", "o", "ô", "o", "õ", "o", "ö", "o",
+	"ú", "u", "ù", "u", "û", "u", "ü", "u", "ý", "y", "ÿ", "y", "ç", "c", "ñ", "n",
+	"\u0300", "", "\u0301", "", "\u0302", "", "\u0303", "", "\u0308", "", "\u030a", "", "\u0327", "",
 	"'", "", "’", "")
 
 var (
@@ -112,5 +115,13 @@ func isoDate(value string) string {
 	if len(n[0]) == 4 {
 		n[0], n[2] = n[2], n[0]
 	}
-	return fmt.Sprintf("%s-%02s-%02s", n[2], n[1], n[0])
+	return n[2] + "-" + twoDigits(n[1]) + "-" + twoDigits(n[0])
+}
+
+// twoDigits does not use %02s, whose zeros package fmt does not document.
+func twoDigits(n string) string {
+	if len(n) == 1 {
+		return "0" + n
+	}
+	return n
 }

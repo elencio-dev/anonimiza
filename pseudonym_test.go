@@ -18,16 +18,67 @@ func testKey(t testing.TB, secret string) Key {
 	return c
 }
 
-// The expected value was computed with openssl:
-// printf 'CPF:52998224725' | openssl dgst -sha256 -hmac <secret>
-func TestKnownPseudonym(t *testing.T) {
-	got, s := Anonymize("CPF 529.982.247-25", WithKey(testKey(t, testSecret)))
-	if want := "CPF [CPF_365A5FA9B655A3E9]"; got != want {
-		t.Errorf("got %q, want %q", got, want)
+// Recorded pseudonyms must never change: see docs/adr/0004. The codes were computed
+// with openssl:
+//
+//	printf 'CPF:52998224725' | openssl dgst -sha256 -hmac <secret>
+func TestKnownPseudonyms(t *testing.T) {
+	key := testKey(t, testSecret)
+	for _, c := range []struct{ text, value, marker string }{
+		{"CPF 529.982.247-25", "529.982.247-25", "[CPF_365A5FA9B655A3E9]"},
+		{"12.abc.345/01de-35", "12.abc.345/01de-35", "[CNPJ_AB2AD3BD8387C265]"},
+		{"Ana@X.com", "Ana@X.com", "[EMAIL_66DAD5658C7F4F72]"},
+		{"+55 (11) 98765-4321", "+55 (11) 98765-4321", "[TELEFONE_8581D64A86C473C2]"},
+		{"123E4567-E89B-42D3-A456-426614174000", "123E4567-E89B-42D3-A456-426614174000", "[PIX_7CDDDAD20ECA4A45]"},
+		{"Cliente: ZULEICA  PRADO", "ZULEICA  PRADO", "[NOME_19B0E1A392E8EE27]"},
+		{"Cliente: Niccolò Peña", "Niccolò Peña", "[NOME_22E8F636B72CADA5]"},
+		{"mora em São Paulo", "São Paulo", "[CIDADE_B866EF79B0AF3905]"},
+		{"Rua das Flores, 10", "Rua das Flores, 10", "[ENDERECO_29AB0BBF5E251F64]"},
+		{"01310-100", "01310-100", "[CEP_ED44BE39CEEAAFF5]"},
+		{"RG 12.345.678-x", "12.345.678-x", "[RG_83B01028A2EFA2C7]"},
+		{"nascimento: 1/2/1990", "1/2/1990", "[NASCIMENTO_C6D755432E283380]"},
+		{"nascimento: 1º de fevereiro de 1990", "1º de fevereiro de 1990", "[NASCIMENTO_C6D755432E283380]"},
+		{"4111 1111 1111 1111", "4111 1111 1111 1111", "[CARTAO_49272E6C8081CE2C]"},
+	} {
+		got, s := Anonymize(c.text, WithKey(key), WithContextDetection())
+		if want := strings.Replace(c.text, c.value, c.marker, 1); got != want {
+			t.Errorf("%q: got %q, want %q", c.text, got, want)
+		}
+		if back := s.Restore(got); back != c.text {
+			t.Errorf("%q restored as %q", c.text, back)
+		}
 	}
-	if back := s.Restore(got); back != "CPF 529.982.247-25" {
-		t.Errorf("restore: %q", back)
+}
+
+// With a key, the marker comes from the value, so finding it again after Discard
+// makes earlier markers restorable once more.
+func TestDiscardWithKey(t *testing.T) {
+	s := NewSession(WithKey(testKey(t, testSecret)))
+	safe := s.Anonymize("ana@x.com")
+	s.Discard()
+	if got := s.Restore(safe); got != safe {
+		t.Errorf("value still restorable after discard: %q", got)
 	}
+	s.Anonymize("ana@x.com")
+	if got := s.Restore(safe); got != "ana@x.com" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func FuzzPseudonyms(f *testing.F) {
+	f.Add("Ana@X.com e ana@x.com, CPF 529.982.247-25")
+	f.Add("nascimento: 1º de fevereiro de 1990, mora em Sa\u0303o Paulo")
+	f.Fuzz(func(t *testing.T, in string) {
+		key := testKey(t, testSecret)
+		safe, s := Anonymize(in, WithKey(key), WithContextDetection())
+		if again, _ := Anonymize(in, WithKey(key), WithContextDetection(), Irreversible()); again != safe {
+			t.Errorf("%q became %q and %q", in, safe, again)
+		}
+		// What was restored has no markers left, except those written in the input.
+		if back := s.Restore(safe); !strings.Contains(in, "_") && reMarker.MatchString(back) {
+			t.Errorf("%q became %q and was restored as %q", in, safe, back)
+		}
+	})
 }
 
 func TestPseudonymIgnoresSpelling(t *testing.T) {

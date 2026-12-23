@@ -74,6 +74,7 @@ nav:
       - Normalized pseudonyms: decisions/0001.md
       - Optional context detection: decisions/0002.md
       - Refusing what cannot be inspected: decisions/0003.md
+      - Stable markers and pseudonyms: decisions/0004.md
 
 markdown_extensions:
   - admonition
