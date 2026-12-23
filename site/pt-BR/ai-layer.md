@@ -28,6 +28,8 @@ Para reverter uma resposta enquanto ela chega, acrescente os adaptadores dos [pr
 
 Eles cobrem OpenAI (Chat Completions e Responses), Anthropic, Gemini, Ollama e servidores compatíveis com a OpenAI, como vLLM e LM Studio. Para outro provedor, escreva um [`protect.Adapter`](https://pkg.go.dev/github.com/elencio-dev/anonimiza/protect#Adapter). Sem adaptadores, as respostas em streaming chegam com os marcadores.
 
+Os formatos foram testados com os eventos documentados de cada serviço e com um modelo em um Ollama local. Os serviços comerciais em si ainda não foram testados.
+
 ## Limites e registros
 
 | Campo | Efeito |
@@ -63,6 +65,7 @@ Ele não cobre ferramentas, imagens nem streaming. Veja [examples/conversation](
 
 ## O que ela não faz
 
+- Não acompanha uma conversa guardada pelo serviço, como com `previous_response_id` na OpenAI: cada pedido tem a sua sessão, e o `[CPF_1]` de um anterior pode voltar como o CPF de outra pessoa. Use a mesma sessão com `protect.WithSession` ou uma [chave](pseudonyms.md).
 - Não examina os cabeçalhos. Só examina o endereço com `Strict`.
 - Não examina imagens, arquivos e assinaturas embutidos no JSON em Base64: eles são enviados sem alteração, a menos que `Strict` os recuse. As assinaturas são sempre enviadas.
 - Não funciona se o corpo for assinado antes dela, como na AWS. Assine no `Transport.Base`.

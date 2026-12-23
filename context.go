@@ -153,16 +153,9 @@ func findCitiesAfterAddresses(text string, pos, limit int, accepted []finding) [
 // reHighway matches roads known by a code, which are not someone's address.
 var reHighway = regexp.MustCompile(`^(?i:rodovia|estrada) [A-Z]{2}\b`)
 
-// notNames holds capitalized words that often follow a trigger or a name without
-// being part of it.
-var notNames = set(`cpf cnpj rg cep cnh pix email e-mail telefone tel fone celular contato
-	endereço endereco nome data nascimento idade cidade estado bairro sexo profissão cargo status id código
-	cliente paciente titular responsável usuário senhor senhora sr sra dr dra sr. sra. dr. dra.
-	rua avenida av av. pedido contrato não sim presidente diretor diretora`)
-
 // notFirstNames only rejects a candidate in the first position, since these are
 // also surnames, as in "Ana Novo".
-var notFirstNames = set(`final novo nova vip premium técnico administrador admin legal financeiro`)
+var notFirstNames = set(`final novo nova vip premium tecnico administrador admin legal financeiro`)
 
 func set(words string) map[string]bool {
 	c := map[string]bool{}
@@ -179,8 +172,10 @@ var reWord = regexp.MustCompile(word)
 func endOfName(s string) int {
 	end := 0
 	for _, m := range reWord.FindAllStringIndex(s, -1) {
-		p := strings.ToLower(s[m[0]:m[1]])
-		if notNames[p] || afterNames(withoutAccents.Replace(p)) || end == 0 && (notFirstNames[p] || p == "de" || p == "da" || p == "do") {
+		// With its period, an initial is not a word: "a." in "Paulo A. Souza".
+		p := withoutAccents.Replace(strings.ToLower(s[m[0]:m[1]]))
+		// "Fumaça" is in the list because of "Maria Fumaça", but is part of "Morro da Fumaça".
+		if notInNames[p] && p != "fumaca" || afterNames(p) || end == 0 && (notFirstNames[p] || p == "de" || p == "da" || p == "do") {
 			break
 		}
 		end = m[1]

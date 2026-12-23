@@ -115,7 +115,31 @@ func detect(text string, s *settings) []finding {
 		accepted = append(accepted, repeatedNames(text, accepted)...)
 		sort.Slice(accepted, func(a, b int) bool { return accepted[a].start < accepted[b].start })
 	}
-	return accepted
+	return s.outsidePseudonyms(text, accepted)
+}
+
+var rePseudonym = regexp.MustCompile(`\[([A-Z]{2,12})_([0-9A-F]{16})\]`)
+
+// outsidePseudonyms removes the findings that are part of a pseudonym already written.
+// A code with digits only is not trusted, since it may be a card.
+func (s *settings) outsidePseudonyms(text string, found []finding) []finding {
+	if len(found) == 0 || !strings.Contains(text, "_") {
+		return found
+	}
+	kept, n := found[:0], 0
+	for _, m := range rePseudonym.FindAllStringSubmatchIndex(text, -1) {
+		k := Kind(text[m[2]:m[3]])
+		if !knownKinds[k] && !s.hasPattern(k) || !strings.ContainsAny(text[m[4]:m[5]], "ABCDEF") {
+			continue
+		}
+		for ; n < len(found) && found[n].start < m[4]; n++ {
+			kept = append(kept, found[n])
+		}
+		for n < len(found) && found[n].end <= m[5] {
+			n++
+		}
+	}
+	return append(kept, found[n:]...)
 }
 
 // search appends to found the findings in text[pos:limit].

@@ -8,6 +8,8 @@
 - Não lê [arquivos, imagens nem áudio](decisions/0007.md). Extraia o texto antes.
 - Não detecta dados por extenso ("arroba", "cinco dois nove") nem dígitos separados um a um.
 - Sem uma palavra como "tel" antes, não detecta telefone fixo sem DDD, fixo de dez dígitos sem formatação nem celular sem DDD e sem hífen.
+- Em tabelas como CSV, o título da coluna não ajuda a detecção: um nome ou RG sozinho em uma célula muitas vezes passa.
+- Não procura dentro do que já está escrito como um pseudônimo, como `[CPF_A52998224725BCDE]`.
 - Sem chave, o mesmo CPF com e sem máscara recebe marcadores diferentes, para que a reversão devolva o texto exato.
 - A sessão guarda os valores originais em memória. Quem tem a sessão consegue reverter os dados. `Discard` sobrescreve os valores guardados, mas não os textos que a aplicação recebeu ou entregou.
 
@@ -18,3 +20,8 @@ O resultado é uma pseudonimização, não uma anonimização: há reversão, e 
 - avaliar o acerto da detecção com textos reais do próprio caso;
 - isolar sessões, proteger a chave e definir quem pode reverter;
 - decidir se o que não é detectado pode ser enviado ao serviço externo.
+
+O que dizem as fontes, verificadas em 23 de dezembro de 2026 (isto não é orientação jurídica):
+
+- O dado só deixa de ser pessoal se a anonimização não puder ser revertida com meios próprios ou esforços razoáveis ([LGPD, art. 12](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)).
+- Em um estudo **preliminar**, a ANPD diz que as informações pseudonimizadas continuam sendo dados pessoais, e cita a pseudonimização entre as formas de reduzir riscos ([página 21](https://www.gov.br/anpd/pt-br/assuntos/regulacao/agenda-regulatoria-1/cp-estudo-preliminar_anonimizacao_e_pseudon.pdf/@@display-file/file)). O tema ainda estava em andamento na [agenda regulatória](https://www.gov.br/anpd/pt-br/assuntos/regulacao/agenda-regulatoria-1).

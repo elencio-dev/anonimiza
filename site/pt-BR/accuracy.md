@@ -52,3 +52,7 @@ Em uma máquina de desenvolvimento, com um texto que tem dados em todas as frase
 | 64 KB, um documento longo | 16 ms | 155 ms |
 
 Reverter um pedaço de uma resposta em streaming leva cerca de 2 µs. Compare na sua máquina com `go test -run '^$' -bench . -benchmem .`
+
+## De onde vêm os nomes
+
+As listas de nomes foram escritas à mão. Parte dos prenomes foi vista no ranking do [Nomes no Brasil](https://censo2022.ibge.gov.br/nomes/), do IBGE. Usamos só os nomes, não as contagens. O [Decreto 8.777, de 2016](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2016/decreto/d8777.htm), diz no artigo 4º que os dados disponibilizados pelo Poder Executivo federal são de livre utilização. Não achamos termos próprios desse serviço.

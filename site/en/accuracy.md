@@ -52,3 +52,7 @@ On a development machine, with a text that has data in every sentence:
 | 64 KB, a long document | 16 ms | 155 ms |
 
 Restoring a piece of a streaming answer takes about 2 µs. Compare on your machine with `go test -run '^$' -bench . -benchmem .`
+
+## Where the names come from
+
+The lists of names were written by hand. Some of the first names were seen in the ranking of [Nomes no Brasil](https://censo2022.ibge.gov.br/nomes/), by IBGE, the Brazilian statistics office. We only use the names, not their counts. [Decree 8,777 of 2016](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2016/decreto/d8777.htm) says, in article 4, that data made available by the federal Executive is free to use. We did not find specific terms for this service.

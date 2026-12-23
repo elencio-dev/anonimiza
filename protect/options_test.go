@@ -179,7 +179,7 @@ func TestAudit(t *testing.T) {
 		t.Fatalf("%d events", len(events))
 	}
 	e := events[0]
-	if e.Host != "ia.exemplo" || e.Method != "POST" || e.Status != 200 || !e.Restored || e.Err != nil || e.Duration <= 0 ||
+	if e.Host != "ia.exemplo" || e.Method != "POST" || e.Status != 200 || !e.Restored || e.Err != nil || e.Duration < 0 ||
 		e.Counts[anonimiza.Email] != 2 || e.Counts[anonimiza.CPF] != 1 {
 		t.Errorf("%+v", e)
 	}

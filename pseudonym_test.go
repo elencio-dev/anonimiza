@@ -3,6 +3,7 @@ package anonimiza
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -185,5 +186,53 @@ func TestKeyDoesNotLeakInLogs(t *testing.T) {
 				t.Errorf("%T leaked: %s", v, out)
 			}
 		}
+	}
+}
+
+func TestPseudonymsAlreadyWrittenAreKept(t *testing.T) {
+	k := testKey(t, testSecret)
+	sessions := []*Session{NewSession(WithContextDetection()), NewSession(WithContextDetection(), WithKey(k))}
+	digits, tested := regexp.MustCompile(`\d{7}`), 0
+	for i := 0; i < 20_000; i++ {
+		m := k.pseudonym(Email, fmt.Sprintf("p%d@exemplo.com.br", i))
+		code := m[len("[EMAIL_") : len(m)-1]
+		// Only long sequences of digits could seem to be data. A code with nothing else
+		// could be a card, so it is not trusted.
+		if !digits.MatchString(code) || !strings.ContainsAny(code, "ABCDEF") {
+			continue
+		}
+		tested++
+		for _, s := range sessions {
+			if got := s.Anonymize(m); got != m {
+				t.Fatalf("%s became %s", m, got)
+			}
+		}
+	}
+	if tested < 100 {
+		t.Errorf("only %d codes tested", tested)
+	}
+	const kept = "[EMAIL_CE84C43933322162]"
+	for in, want := range map[string]string{
+		kept + " 529.982.247-25 " + kept: kept + " [CPF_1] " + kept,
+		"[CARTAO_4111111111111111]":      "[CARTAO_[CARTAO_1]]",
+		"[529.982.247-25]":               "[[CPF_1]]",
+		// Brackets are not enough to hide data.
+		"[CPF_52998224725]":           "[CPF_[CPF_1]]",
+		"[QUALQUER_11987654321ABCDE]": "[QUALQUER_[TELEFONE_1]ABCDE]",
+		"[QUALQUER_A52998224725BCDE]": "[QUALQUER_A[CPF_1]BCDE]",
+		"[cpf_A52998224725BCDE]":      "[cpf_A[CPF_1]BCDE]",
+		"[CPF_A52998224725BCDEF]":     "[CPF_A[CPF_1]BCDEF]",
+	} {
+		if got, _ := Anonymize(in, WithContextDetection()); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestPseudonymsOfPatternsAlreadyWrittenAreKept(t *testing.T) {
+	const text = "[PEDIDO_A52998224725BCDE]"
+	withPattern := NewSession(WithPattern("PEDIDO", regexp.MustCompile(`P-\d+`)))
+	if got := withPattern.Anonymize(text); got != text {
+		t.Errorf("got %q", got)
 	}
 }

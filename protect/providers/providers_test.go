@@ -394,3 +394,32 @@ func TestClient(t *testing.T) {
 		t.Error("accepted a client without provider")
 	}
 }
+
+// Some servers send an empty reason in every event, which does not end the answer.
+func TestEmptyFinishReason(t *testing.T) {
+	const openAI, gemini = `{"choices":[{"index":%d,"delta":{"content":%s},"finish_reason":%q}]}`, `{"candidates":[{"index":%d,"content":{"parts":[{"text":%s}]},"finishReason":%q}]}`
+	for name, event := range map[string]string{"OpenAI": openAI, "Gemini": gemini} {
+		service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, piece := range []string{"[CPF", "_1", "]"} {
+				for index := 0; index < 2; index++ { // two answers at the same time
+					fmt.Fprintf(w, "data: "+event+"\n\n", index, quote(piece), "")
+				}
+			}
+			for index := 0; index < 2; index++ {
+				fmt.Fprintf(w, "data: "+event+"\n\n", index, quote(""), "stop")
+			}
+		}))
+		client := &http.Client{Transport: &protect.Transport{Adapters: providers.All()}}
+		resp, err := client.Post(service.URL+"/v1/chat/completions", "application/json", strings.NewReader(`{"input":"CPF 529.982.247-25"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		service.Close()
+		if strings.Count(string(b), "529.982.247-25") != 2 {
+			t.Errorf("%s: %s", name, b)
+		}
+	}
+}

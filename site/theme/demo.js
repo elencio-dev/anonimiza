@@ -17,11 +17,17 @@ function show(text) {
   }));
 }
 
+// Screen readers read the message again each time it is written.
+function tell(message) {
+  if (status.textContent !== message) status.textContent = message;
+}
+
 function update() {
   const [text, found] = window.anonymize(input.value, context.checked);
   safe = text;
   show(text);
-  status.textContent = found === 0 ? say.none : found === 1 ? say.one : say.many.replace("{n}", found);
+  const count = found === 0 ? say.none : found === 1 ? say.one : say.many.replace("{n}", found);
+  tell(input.value.trim() === "" ? "" : `${count} ${context.checked ? say.check : say.off}`);
   copy.disabled = text === "";
 }
 
@@ -40,10 +46,10 @@ function ready() {
     update();
     try {
       await navigator.clipboard.writeText(safe);
-      status.textContent = say.copied;
+      tell(say.copied);
     } catch {
       getSelection().selectAllChildren(output);
-      status.textContent = say.select;
+      tell(say.select);
     }
   });
   input.readOnly = false;

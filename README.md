@@ -12,6 +12,8 @@ response := callAI(safe)
 fmt.Println(session.Restore(response))
 ```
 
+"Ana" was not replaced: names, addresses and other kinds are only looked for with `WithContextDetection()` or, on the command line, `-context`.
+
 ## Installation
 
 ```sh
@@ -19,7 +21,7 @@ go get github.com/elencio-dev/anonimiza
 go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # command line tool
 ```
 
-Without Go, download the command line tool from the [releases page](https://github.com/elencio-dev/anonimiza/releases): versions after v0.5.2 include it for Linux, macOS and Windows.
+Without Go, download the command line tool and the [proxy](https://elencio-dev.github.io/anonimiza/proxy/) from the [releases page](https://github.com/elencio-dev/anonimiza/releases), for Linux, macOS and Windows.
 
 ## What it does
 
@@ -41,6 +43,7 @@ client := &http.Client{Transport: &protect.Transport{Adapters: providers.All()}}
 ## Before using it with real data
 
 - Detection does not find everything. By default, it does not look for names or addresses. See the [accuracy](https://elencio-dev.github.io/anonimiza/accuracy/) and the [limitations](https://elencio-dev.github.io/anonimiza/limitations/), and evaluate it with your own texts.
+- The AI layer and the proxy were tested against a local model. The commercial services themselves have not been tested yet.
 - The result is pseudonymization, not anonymization: it can be reversed. Using the library does not, by itself, ensure compliance with the LGPD, the Brazilian data protection law.
 - Until v1.0.0, the API may change, but only in a new minor version and with notice. See [what is stable](docs/adr/0004-markers-and-pseudonyms-are-part-of-the-contract.md).
 
