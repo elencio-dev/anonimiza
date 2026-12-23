@@ -15,6 +15,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -235,6 +236,9 @@ func transformJSON(doc []byte, f func(string) string) []byte {
 }
 
 func transformValue(key, value string, f func(string) string) string {
+	if isEncoded(key, value) {
+		return value
+	}
 	if v := strings.TrimSpace(value); strings.HasPrefix(v, "{") || strings.HasPrefix(v, "[") {
 		if json.Valid([]byte(value)) {
 			return string(transformJSON([]byte(value), f))
@@ -255,4 +259,53 @@ func encodeString(s string) []byte {
 	e.SetEscapeHTML(false)
 	_ = e.Encode(s) // a string can always be encoded
 	return bytes.TrimSuffix(b.Bytes(), []byte("\n"))
+}
+
+// encodedFields are the fields in which AI services exchange Base64 values, such
+// as reasoning signatures and files. Sending them altered makes requests fail.
+var encodedFields = map[string]bool{
+	"signature": true, "thoughtSignature": true, "thought_signature": true,
+	"encrypted_content": true, "data": true, "b64_json": true,
+}
+
+// reDataURL does not accept parameters, such as a file name, because they may
+// contain personal data.
+var reDataURL = regexp.MustCompile(`^data:[a-z]+/[A-Za-z0-9.+-]+;base64,`)
+
+// isEncoded reports whether a value is binary data in Base64, in which any
+// personal data found would be a coincidence. Looking like Base64 is not enough,
+// since a file path also may: the value must be in a data URL, in one of
+// encodedFields or be too long to be anything else.
+func isEncoded(key, value string) bool {
+	minimum := 1024
+	if encodedFields[key] {
+		minimum = 64
+	}
+	if header := reDataURL.FindString(value); header != "" {
+		value, minimum = value[len(header):], 64
+	}
+	return len(value) >= minimum && isBase64(value)
+}
+
+// isBase64 accepts the standard and URL alphabets, with or without padding, and
+// requires the mix of characters that encoded binary data has.
+func isBase64(s string) bool {
+	digits := strings.TrimRight(s, "=")
+	if len(s)-len(digits) > 2 || len(digits)%4 == 1 {
+		return false
+	}
+	var upper, lower, number int
+	for i := 0; i < len(digits); i++ {
+		switch c := digits[i]; {
+		case c >= 'A' && c <= 'Z':
+			upper++
+		case c >= 'a' && c <= 'z':
+			lower++
+		case c >= '0' && c <= '9':
+			number++
+		case c != '+' && c != '/' && c != '-' && c != '_':
+			return false
+		}
+	}
+	return upper > 0 && lower > 0 && number > 0
 }

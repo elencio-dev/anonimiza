@@ -102,7 +102,7 @@ client := &http.Client{Transport: &protect.Transport{
 What the layer does **not** do:
 
 - It does not examine the request URL or headers.
-- It does not examine images and files embedded in the JSON.
+- It does not examine images, files and signatures embedded in the JSON as Base64: they are sent unchanged.
 - It does not restore streaming responses: they arrive with the markers. Join the text and call `RestoreResponse`.
 - It does not work if the body is signed before it, as on AWS. Sign in `Transport.Base`.
 - It does not keep the type of a JSON number that looks like personal data: it becomes a string. Keys are replaced too.

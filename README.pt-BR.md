@@ -100,7 +100,7 @@ client := &http.Client{Transport: &protect.Transport{
 O que a camada **não** faz:
 
 - Não examina o endereço nem os cabeçalhos do pedido.
-- Não examina imagens e arquivos embutidos no JSON.
+- Não examina imagens, arquivos e assinaturas embutidos no JSON em Base64: eles são enviados sem alteração.
 - Não reverte respostas em streaming: elas chegam com os marcadores. Junte o texto e chame `RestoreResponse`.
 - Não funciona se o corpo for assinado antes dela, como na AWS. Assine no `Transport.Base`.
 - Não preserva o tipo de um número do JSON que pareça um dado pessoal: ele vira texto. Chaves também são trocadas.

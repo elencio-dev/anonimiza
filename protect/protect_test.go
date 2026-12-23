@@ -328,3 +328,42 @@ func TestToolArgumentsWithoutBrackets(t *testing.T) {
 		t.Errorf("got %q, error %v, want %q", got, err, want)
 	}
 }
+
+// Signatures and embedded files are Base64. A piece that looks like a CNPJ must
+// not be replaced, or the service refuses the request.
+func TestEncodedValuesPassIntact(t *testing.T) {
+	encoded := strings.Repeat("aB3x", 20) + "/11222333000181+"
+	long := strings.Repeat("aB3x", 300) + "/11222333000181+"
+	s := newService(t, "text/plain", func(string) string { return "" })
+	for _, body := range []string{
+		`{"type":"thinking","signature":"` + encoded + `"}`,
+		`{"type":"redacted_thinking","data":"` + encoded + `"}`,
+		`{"thoughtSignature":"` + encoded + `ab=="}`,
+		`{"image_url":{"url":"data:image/png;base64,` + encoded + `"}}`,
+		`{"images":["` + long + `"]}`,
+	} {
+		send(t, &protect.Transport{}, context.Background(), s.URL, "application/json", body)
+		if got := s.received[len(s.received)-1]; got != body {
+			t.Errorf("sent %q, want %q", got, body)
+		}
+	}
+}
+
+func TestOnlyEncodedValuesPassIntact(t *testing.T) {
+	encoded := strings.Repeat("aB3x", 20) + "/11222333000181+"
+	s := newService(t, "text/plain", func(string) string { return "" })
+	for _, body := range []string{
+		`{"signature":"Ana, CNPJ 11222333000181"}`,
+		`{"signature":"11222333000181"}`,
+		`{"signature":"` + strings.Repeat("aB3x ", 20) + `/11222333000181+"}`,
+		`{"content":"` + encoded + `"}`,
+		`{"content":"data:image/png;base64,` + encoded + ` 11222333000181"}`,
+		`{"url":"data:image/png;name=11222333000181.png;base64,` + strings.Repeat("aB3x", 20) + `"}`,
+		`{"content":"` + strings.Repeat("contrato/", 200) + `11222333000181"}`,
+	} {
+		send(t, &protect.Transport{}, context.Background(), s.URL, "application/json", body)
+		if got := s.received[len(s.received)-1]; strings.Contains(got, "11222333000181") {
+			t.Errorf("leaked: %q", got)
+		}
+	}
+}
