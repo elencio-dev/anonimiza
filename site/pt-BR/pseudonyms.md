@@ -13,6 +13,7 @@ s.Anonymize("CPF 529.982.247-25") // CPF [CPF_365A5FA9B655A3E9], conforme a chav
 - Guarde a chave fora do código. Quem a tem descobre CPFs e telefones testando todas as combinações.
 - Abreviações contam como dados diferentes: `Rua Augusta` e `R. Augusta` recebem pseudônimos distintos.
 - Trocar a chave muda todos os pseudônimos.
+- Um texto que já tem pseudônimos pode ser anonimizado de novo: eles ficam iguais. As exceções são os raros códigos só com dígitos (cerca de 1 em 2.000), se parecerem um cartão ou outro número, e os seus próprios padrões que casem com parte de um marcador numerado.
 
 ## Uma chave para cada cliente
 

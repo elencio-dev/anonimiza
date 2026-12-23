@@ -13,6 +13,7 @@ s.Anonymize("CPF 529.982.247-25") // CPF [CPF_365A5FA9B655A3E9], depending on th
 - Keep the key out of the code. Whoever has it can find CPFs and phones by trying every combination.
 - Abbreviations count as different data: `Rua Augusta` and `R. Augusta` get different pseudonyms.
 - Changing the key changes every pseudonym.
+- A text that already has pseudonyms can be anonymized again: they stay the same. The exceptions are the rare codes made only of digits (about 1 in 2,000), if they look like a card or another number, and your own patterns that match part of a numbered marker.
 
 ## One key for each customer
 
