@@ -90,10 +90,19 @@ func TestErrorsThatPanic(t *testing.T) {
 	if got := errorText(none); got != "<nil>" {
 		t.Errorf("nil error: %q", got)
 	}
+	var uncalled *uncalledError
+	if got := errorText(uncalled); got != "<nil>" {
+		t.Errorf("the method of a nil error was called: %q", got)
+	}
 	if got := errorText(brokenError{}); strings.Contains(got, "529") {
 		t.Errorf("the panic was written: %q", got)
 	}
 }
+
+// uncalledError accepts a nil pointer, so only a call shows its text.
+type uncalledError struct{}
+
+func (*uncalledError) Error() string { return "called" }
 
 type brokenError struct{}
 

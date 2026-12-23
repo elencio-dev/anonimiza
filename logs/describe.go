@@ -15,12 +15,14 @@ import (
 // errorText is like err.Error, but a method that panics does not stop the program, as
 // in package slog.
 func errorText(err error) (text string) {
+	// Not left to recover: on Windows, recovering from a nil pointer may stop the program
+	// (golang.org/issue/81238).
+	if v := reflect.ValueOf(err); v.Kind() == reflect.Pointer && v.IsNil() {
+		return "<nil>"
+	}
 	defer func() {
 		if p := recover(); p != nil {
 			text = "!PANIC in Error"
-			if v := reflect.ValueOf(err); v.Kind() == reflect.Pointer && v.IsNil() {
-				text = "<nil>"
-			}
 		}
 	}()
 	return err.Error()
