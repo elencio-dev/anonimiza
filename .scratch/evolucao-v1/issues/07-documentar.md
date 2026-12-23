@@ -4,6 +4,6 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Riscos, limites e responsabilidades estão descritos
+- [x] Riscos, limites e responsabilidades estão descritos
