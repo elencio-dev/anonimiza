@@ -1,4 +1,5 @@
-# Website in English. mkdocs.pt-BR.yml inherits from this file.
+# Website in English, built with Zensical, which reads the MkDocs format.
+# mkdocs.pt-BR.yml inherits from this file.
 site_name: anonimiza
 site_description: Go library that replaces Brazilian personal data with reversible markers before text goes to an AI, a log or another system.
 site_url: https://elencio-dev.github.io/anonimiza/
@@ -7,10 +8,10 @@ repo_name: elencio-dev/anonimiza
 edit_uri: edit/main/site/en/
 copyright: Open source, under the <a href="https://github.com/elencio-dev/anonimiza/blob/main/LICENSE">MIT license</a>
 docs_dir: en
-strict: true
+site_dir: .build/en # Zensical only writes inside this directory
 
 theme:
-  name: material
+  variant: classic
   custom_dir: theme
   language: en
   font: false # Google Fonts would tell Google who visits the site

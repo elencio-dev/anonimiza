@@ -4,6 +4,7 @@ site_url: https://elencio-dev.github.io/anonimiza/pt-BR/
 edit_uri: edit/main/site/pt-BR/
 copyright: Código aberto, sob a <a href="https://github.com/elencio-dev/anonimiza/blob/main/LICENSE">licença MIT</a>
 docs_dir: pt-BR
+site_dir: .build/pt-BR
 
 theme:
   language: pt-BR

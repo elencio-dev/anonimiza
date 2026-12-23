@@ -1,6 +1,7 @@
 ---
 title: Home
 hide: [toc]
+demo: true
 ---
 
 # Remove Brazilian personal data before text reaches an AI

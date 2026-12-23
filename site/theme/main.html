@@ -1,14 +1,10 @@
 {% extends "base.html" %}
-{# The theme does not name the search dialog, for screen readers. #}
-{% block header %}
-  {% filter replace('role="dialog"', 'role="dialog" aria-label="' ~ lang.t("search") ~ '"') %}{{ super() }}{% endfilter %}
-{% endblock %}
 {% block extrahead %}
   {# Connections only to this site: what is typed in the demo cannot be sent. The
      theme needs inline scripts and styles. #}
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  {% if page and page.is_homepage %}
+  {% if page and page.meta and page.meta.demo %}
     {# The demo is served only from the root, for both languages. #}
     {% set root = base_url ~ ("/.." if config.theme.language != "en" else "") %}
     <script src="{{ root }}/wasm_exec.js" defer></script>

@@ -1,6 +1,7 @@
 ---
 title: Início
 hide: [toc]
+demo: true
 ---
 
 # Tire os dados pessoais antes que o&nbsp;texto&nbsp;chegue&nbsp;à&nbsp;IA
