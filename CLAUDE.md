@@ -7,6 +7,8 @@ When changing `README.md`, `GLOSSARY.md` or `docs/adr/`, update the Portuguese v
 
 Full check: `go vet ./... && go test -race ./...`
 
+Release: pushing a tag publishes it, so only do it when asked. Write the notes in the tag message: `git tag -a vX.Y.Z -m "vX.Y.Z" -m "<notes>"`. See `.github/workflows/release.yml`.
+
 ## Agent skills
 
 ### Issue tracker
