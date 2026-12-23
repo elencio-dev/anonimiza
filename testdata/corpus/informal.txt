@@ -1,0 +1,148 @@
+oi {{NOME:lu}}, vc viu se a {{NOME:jéssica}} mandou o comprovante?
+---
+mano o {{NOME:Kauã}} n vai hj, ta com febre
+---
+fala {{NOME:Zé}}, blz? bora fechar aquele churras sabado
+---
+gente alguem tem o contato da {{NOME:Neidinha}} da cantina??
+---
+mãe, a tia {{NOME:cida}} ligou, falou q o {{NOME:tonho}} caiu da escada mas ta bem
+---
+{{NOME:Dudu}} chega 7h, deixa a chave com o porteiro
+---
+boa tarde, sou {{NOME:edileuza}} do 302, meu interfone n funciona
+---
+Oii, td bem? Quem fala é a {{NOME:Thaís Akemi Nakamura}}, comprei um tênis e veio errado
+---
+manda pro {{NOME:Jeferson}} e pra {{NOME:Kelly}} tb pfv
+---
+kkkkk o {{NOME:Tião}} é uma figura
+---
+A {{NOME:Iracema}} saiu mais cedo, o filho dela tava passando mal.
+---
+vlw {{NOME:brunao}}, tmj
+---
+{{NOME:RAYSSA}} ME LIGA URGENTE
+---
+[14:32, 05/03/2026] {{NOME:Jurandir}}: chegou o material
+[14:35, 05/03/2026] {{NOME:Wanessa Lins}}: ok, já desço
+---
+quem vai buscar a {{NOME:sofia}} na escola hj, eu ou vc?
+---
+bom diaaa, queria remarcar o horario da {{NOME:valentina}} com a dra {{NOME:simone}}
+---
+to indo com o {{NOME:Uélinton}} e a {{NOME:Francisca}} no carro dele
+---
+o {{NOME:joao}} e a {{NOME:maria}} terminaram, acredita?
+---
+Oi, meu nome é {{NOME:Yasmin Haddad}}, vi o anúncio do apê, ainda tá disponível?
+---
+{{NOME:Ubiratan}}, vc consegue cobrir meu plantão domingo?
+---
+Recado pra {{NOME:Dalva}}: o moço do gás passou e volta amanhã
+---
+seu {{NOME:Raimundo}} pediu pra avisar que a encomenda ta na portaria
+---
+Pessoal, o {{NOME:Schneider}} do financeiro pediu as notas até quinta
+---
+a professora {{NOME:Marilene}} mandou bilhete, o {{NOME:enzo}} brigou no recreio
+---
+pix é o cpf da minha esposa {{CPF:529.982.247-25}}, {{NOME:Rosângela M. Tavares}}
+---
+tava falando com a {{NOME:Bia}} agr, ela disse q o {{NOME:Gui}} ja pagou
+---
+oq a {{NOME:Mirtes}} falou do aluguel?
+---
+meu nome e {{NOME:cleiton souza}} e moro em {{CIDADE:feira de santana}}
+---
+Reunião c/ {{NOME:Okonkwo}} e {{NOME:Mei Ling}} às 15h, sala 2
+---
+nossa a {{NOME:Rosa}} tá linda nessa foto, a cara da Dona {{NOME:Margarida}}
+---
+{{NOME:Gabi}} do céu, esqueci teu bolo na geladeira
+---
+o {{NOME:Pará}} e o {{NOME:Baiano}} vão montar o palco, liga pro {{NOME:Pará}} {{TELEFONE:91988887777}}
+---
+Atendente: Bom dia! Com quem eu falo?
+Cliente: {{NOME:Deusdete}}
+Atendente: Em que posso ajudar, {{NOME:Deusdete}}?
+---
+parabéns {{NOME:Lelê}}!!! mta saude e paz 🎉🎂
+---
+Meu marido, {{NOME:Aílton}}, tentou o app e deu erro. O email dele é {{EMAIL:ailton.exemplo@exemplo.com}}
+---
+viu o status do {{NOME:Kaique}}? ta na praia o folgado
+---
+o {{NOME:Potira}} n, a {{NOME:Potira}}! é mulher kkk
+---
+Vó {{NOME:Nair}} mandou dizer que tem bolo de fubá
+---
+ass: {{NOME:Lourdes}}, da limpeza
+---
+Pergunta pro {{NOME:Matheuzinho}} se ele lembra da senha do wifi
+---
+{{NOME:marcos}} me passa teu cpf - {{CPF:52998224725}} - valeu {{NOME:marcos}}
+---
+Minha sogra {{NOME:Terezinha de Jesus}} faz 80 anos amanhã
+---
+comprei uma Mercedes usada, tô pagando até 2030 kkk
+---
+bora no Zé Delivery pedir umas brejas
+---
+o Santos perdeu de novo, q fase
+---
+a gente ficou na praia de Santa Teresa, top demais
+---
+plantei margarida e violeta no canteiro, a rosa n pegou
+---
+O São Jorge da minha vó quebrou, onde conserta imagem de santo?
+---
+passa na Renner ou na Riachuelo e ve se tem meia
+---
+a Magalu atrasou minha geladeira dnv, q odio
+---
+Alexa, toca uma música calma
+---
+vou de Vitória pra Natal de busão, 2 dias de estrada
+---
+Corinthians x Vasco hj 21h, quem vem?
+---
+pega um Dolly e um pão de forma no mercado pfv
+---
+fui na Casas Bahia e na Marisa, tudo caro
+---
+hoje é dia de São João, tem quermesse na igreja
+---
+Moça, o Dove de 90g tá em promoção?
+---
+o Flamengo joga em Volta Redonda e a Globo n vai passar
+---
+ela me deu um vestido da Carmen Steffens, ficou lindo
+---
+pedi no iFood o combo da Mari Lanches, veio frio
+---
+Tomei Neosaldina e nada, vou tentar Dorflex
+---
+esperança é a ultima q morre né, bora q a vitória vem
+---
+Socorro, meu notebook apagou e o Word n salvou
+---
+Pq a Claro cobra multa se eu nem tinha fidelidade?
+---
+vc viu a serra pegando fogo? la pros lados de Domingos Martins
+---
+A Ana Maria do mercado é boa? aquele bolinho de chocolate
+---
+Cruz credo, Nossa Senhora, que susto levei com o barulho
+---
+Estação Paulo Freire ta fechada, desce na outra
+---
+O Pedro Álvares Cabral é o colégio ali da esquina né?
+---
+Glória a Deus deu tudo certo na cirurgia, amém
+---
+Feliz Natal e próspero ano novo a todos do grupo!
+---
+Gente, reunião na Augusta com a Oscar Freire, 19h, no Starbucks
+---
+to lendo Dom Casmurro pra escola, mto chato
