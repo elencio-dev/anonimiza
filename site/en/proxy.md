@@ -1,6 +1,6 @@
 # Other languages and agents
 
-`anonimiza-proxy` offers the [layer for AI APIs](ai-layer.md) to programs in any language. It runs on your machine: the program sends requests to it, and it sends them to the service without the personal data.
+`anonimiza-proxy` offers the [layer for AI APIs](ai-layer.md) to programs in any language. It runs on your machine: the program sends requests to it, and it sends them to the service with the personal data it detects replaced by markers.
 
 The [download](https://github.com/elencio-dev/anonimiza/releases) of the command line tool already has it. With Go:
 

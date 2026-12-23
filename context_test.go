@@ -167,9 +167,13 @@ func TestContextPseudonymIgnoresSpelling(t *testing.T) {
 func TestContextWithHostileInput(t *testing.T) {
 	measure := func(part string, size int) time.Duration {
 		in := strings.Repeat(part, size/len(part))
-		start := time.Now()
-		Anonymize(in, WithContextDetection())
-		return time.Since(start)
+		// The clock may only advance every 1 to 16 ms on Windows, so one run is not enough.
+		start, runs := time.Now(), 0
+		for time.Since(start) < 40*time.Millisecond {
+			Anonymize(in, WithContextDetection())
+			runs++
+		}
+		return time.Since(start) / time.Duration(runs)
 	}
 	for _, part := range []string{"A", "Maria CPF ", "nome ", "cliente CPF ", "Rua ", "4111 ", "nome: ", "Maria"} {
 		short, long := measure(part, 1_000), measure(part, 8_000)

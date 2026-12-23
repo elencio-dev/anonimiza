@@ -23,5 +23,5 @@ The result is pseudonymization, not anonymization: it can be reversed, and the r
 
 What the sources say, checked on December 23, 2026 (this is not legal advice):
 
-- Data is no longer personal only if the anonymization cannot be reversed with one's own means or reasonable efforts ([LGPD, article 12](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm), in Portuguese).
+- Data stops being personal only if the anonymization cannot be reversed with one's own means or reasonable efforts ([LGPD, article 12](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm), in Portuguese).
 - In a **preliminary** study, the ANPD, the Brazilian data protection authority, says that pseudonymized information is still personal data, and lists pseudonymization among the ways to reduce risks ([page 21](https://www.gov.br/anpd/pt-br/assuntos/regulacao/agenda-regulatoria-1/cp-estudo-preliminar_anonimizacao_e_pseudon.pdf/@@display-file/file), in Portuguese). The subject was still open in its [regulatory agenda](https://www.gov.br/anpd/pt-br/assuntos/regulacao/agenda-regulatoria-1).

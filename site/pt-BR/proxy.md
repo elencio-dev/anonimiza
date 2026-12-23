@@ -1,6 +1,6 @@
 # Outras linguagens e agentes
 
-O `anonimiza-proxy` oferece a [camada para APIs de IA](ai-layer.md) a programas em qualquer linguagem. Ele roda na sua máquina: o programa envia os pedidos a ele, e ele os envia ao serviço sem os dados pessoais.
+O `anonimiza-proxy` oferece a [camada para APIs de IA](ai-layer.md) a programas em qualquer linguagem. Ele roda na sua máquina: o programa envia os pedidos a ele, e ele os envia ao serviço com os dados pessoais que detecta trocados por marcadores.
 
 O [download](https://github.com/elencio-dev/anonimiza/releases) do comando de terminal já o inclui. Com o Go:
 
