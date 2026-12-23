@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Depois do descarte, marcadores antigos permanecem como estão ao reverter
-- [ ] A sessão continua utilizável e não reutiliza marcadores antigos
-- [ ] O descarte é seguro com uso concorrente
+- [x] Depois do descarte, marcadores antigos permanecem como estão ao reverter
+- [x] A sessão continua utilizável e não reutiliza marcadores antigos
+- [x] O descarte é seguro com uso concorrente

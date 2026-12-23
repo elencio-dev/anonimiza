@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Entrada padrão, arquivo, texto vazio e Unicode funcionam
-- [ ] Arquivo inexistente e erros de leitura e escrita saem com código diferente de zero
-- [ ] Mensagens de erro não expõem dados pessoais
+- [x] Entrada padrão, arquivo, texto vazio e Unicode funcionam
+- [x] Arquivo inexistente e erros de leitura e escrita saem com código diferente de zero
+- [x] Mensagens de erro não expõem dados pessoais

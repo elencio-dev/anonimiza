@@ -161,6 +161,18 @@ func (s *Sessao) Contagem() map[Tipo]int {
 	return c
 }
 
+// Descartar faz a sessão esquecer os valores originais. Marcadores já emitidos
+// deixam de ser reversíveis e não são reutilizados. A sessão continua utilizável.
+//
+// A memória é liberada pelo coletor de lixo, sem ser sobrescrita.
+func (s *Sessao) Descartar() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.porValor = map[chave]string{}
+	s.porMarcador = map[string]string{}
+	s.total = map[Tipo]int{}
+}
+
 // Format impede que os valores originais apareçam em logs com o pacote fmt.
 func (s *Sessao) Format(f fmt.State, _ rune) {
 	if s == nil {
