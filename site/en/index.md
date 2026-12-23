@@ -6,11 +6,13 @@ demo: true
 
 # Remove Brazilian personal data before text reaches an AI
 
-A Go library that swaps CPF, e-mail, phone and other data for markers, then puts the originals back in the response. It works offline and has no dependencies.
+A Go library, with a local proxy for other languages, that swaps CPF, e-mail, phone and other data for markers, then puts the originals back in the response. It works offline, but [does not find everything](limitations.md).
 
-<div class="demo" id="demo" role="group" aria-label="Demo" data-loading="Loading the demo (about 1 MB)…" data-none="No personal data found" data-one="1 value replaced" data-many="{n} values replaced" data-copied="Protected text copied" data-select="Could not copy. The text is selected: use your keyboard to copy it." data-error="The demo did not load. The text shown is an example; reload the page to try again.">
+Try it: your text stays in this browser.
+
+<div class="demo" id="demo" role="group" aria-label="Demo" data-loading="Loading the demo (about 1 MB)…" data-none="Nothing found." data-one="1 value replaced." data-many="{n} values replaced." data-check="Read the result: detection misses some data." data-off="Names, addresses, cards and other kinds were not looked for." data-copied="Protected text copied" data-select="Could not copy. The text is selected: use your keyboard to copy it." data-error="The demo did not load. The text shown is an example; reload the page to try again.">
   <div class="pane">
-    <div class="bar"><label for="input">Original text, in Portuguese</label><button id="reset" type="button" disabled>Restore example</button></div>
+    <div class="bar"><label for="input">Original text, in Portuguese</label><button id="reset" type="button" disabled>Reset</button></div>
     <textarea id="input" lang="pt-BR" spellcheck="false" autocomplete="off" readonly>Cliente Zuleica Prado, CPF 529.982.247-25, mora em Campinas.
 
 E-mail zuleica@exemplo.com.br, telefone (11) 98765-4321.</textarea>
@@ -27,7 +29,7 @@ E-mail <mark>[EMAIL_1]</mark>, telefone <mark>[TELEFONE_1]</mark>.</output>
   </div>
 </div>
 
-Everything runs in your browser. The text you type is not sent anywhere.
+In the library and the commands, this option is off by default: turn it on with `WithContextDetection()` or `-context`.
 
 [Get started](install.md){ .md-button .md-button--primary }
 [See the AI layer](ai-layer.md){ .md-button }

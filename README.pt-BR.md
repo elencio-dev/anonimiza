@@ -12,6 +12,8 @@ response := callAI(safe)
 fmt.Println(session.Restore(response))
 ```
 
+"Ana" não foi trocada: nomes, endereços e outros tipos só são procurados com `WithContextDetection()` ou, no terminal, `-context`.
+
 ## Instalação
 
 ```sh
@@ -19,7 +21,7 @@ go get github.com/elencio-dev/anonimiza
 go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # comando de terminal
 ```
 
-Sem o Go, baixe o comando de terminal na [página de releases](https://github.com/elencio-dev/anonimiza/releases): as versões após a v0.5.2 o incluem para Linux, macOS e Windows.
+Sem o Go, baixe o comando de terminal e o [proxy](https://elencio-dev.github.io/anonimiza/pt-BR/proxy/) na [página de releases](https://github.com/elencio-dev/anonimiza/releases), para Linux, macOS e Windows.
 
 ## O que ela faz
 
@@ -41,6 +43,7 @@ client := &http.Client{Transport: &protect.Transport{Adapters: providers.All()}}
 ## Antes de usar com dados reais
 
 - A detecção não encontra tudo. Por padrão, ela não procura nomes nem endereços. Veja a [taxa de acerto](https://elencio-dev.github.io/anonimiza/pt-BR/accuracy/) e as [limitações](https://elencio-dev.github.io/anonimiza/pt-BR/limitations/), e avalie com textos seus.
+- A camada para IA e o proxy foram testados com um modelo local. Os serviços comerciais em si ainda não foram testados.
 - O resultado é uma pseudonimização, não uma anonimização: há reversão. Usar a biblioteca não garante, sozinha, conformidade com a LGPD.
 - Até a v1.0.0, a API pode mudar, mas só em uma nova versão secundária e com aviso. Veja [o que é estável](docs/pt-BR/adr/0004-marcadores-e-pseudonimos-fazem-parte-do-contrato.md).
 

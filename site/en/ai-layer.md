@@ -28,6 +28,8 @@ To restore an answer while it arrives, add the adapters of the [known providers]
 
 They cover OpenAI (Chat Completions and Responses), Anthropic, Gemini, Ollama and servers compatible with OpenAI, such as vLLM and LM Studio. For another provider, write a [`protect.Adapter`](https://pkg.go.dev/github.com/elencio-dev/anonimiza/protect#Adapter). Without adapters, streaming answers arrive with the markers.
 
+The formats were tested with the documented events of each service and with a model in a local Ollama. The commercial services themselves have not been tested yet.
+
 ## Limits and records
 
 | Field | Effect |
@@ -63,6 +65,7 @@ It does not cover tools, images or streaming. See [examples/conversation](https:
 
 ## What it does not do
 
+- It does not follow a conversation kept by the service, as with `previous_response_id` in OpenAI: each request has its own session, and `[CPF_1]` of an earlier one may come back as someone else's CPF. Use the same session with `protect.WithSession`, or a [key](pseudonyms.md).
 - It does not examine headers. It only examines the URL with `Strict`.
 - It does not examine images, files and signatures embedded in the JSON as Base64: they are sent unchanged, unless `Strict` refuses them. Signatures are always sent.
 - It does not work if the body is signed before it, as on AWS. Sign in `Transport.Base`.
