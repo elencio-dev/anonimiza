@@ -50,6 +50,10 @@ func (st *Store) Session(id string) *Session {
 	return e.session
 }
 
+// Temporary returns a session with the store's options that the store does not keep.
+// Discard it after use.
+func (st *Store) Temporary() *Session { return NewSession(st.options...) }
+
 func (st *Store) expire(id string, e *stored) {
 	st.mu.Lock()
 	defer st.mu.Unlock()

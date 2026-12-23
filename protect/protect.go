@@ -4,7 +4,8 @@
 //
 //	client := &http.Client{Transport: &protect.Transport{}}
 //
-// Only the body is protected: the request URL and headers are sent as they are.
+// Only the body is protected: the request URL and headers are sent as they are. Set
+// Transport.Strict to refuse requests with personal data in the URL.
 package protect
 
 import (
@@ -15,8 +16,10 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/elencio-dev/anonimiza"
@@ -26,11 +29,19 @@ import (
 // not be examined: it is neither valid JSON nor text in UTF-8, or is compressed.
 var ErrNotInspectable = errors.New("protect: request body cannot be inspected; nothing was sent")
 
+// These errors report requests that were not sent and responses that were not
+// delivered. None of them has personal data.
+var (
+	ErrTooLarge          = errors.New("protect: body larger than MaxBytes")
+	ErrPersonalDataInURL = errors.New("protect: personal data in the URL; nothing was sent")
+	ErrEmbeddedFile      = errors.New("protect: request with an embedded file, which cannot be inspected; nothing was sent")
+)
+
 // Transport is an http.RoundTripper that protects JSON and text bodies. The zero
 // value is ready to use. It is safe for concurrent use.
 //
-// Streaming responses (text/event-stream) are not restored: their markers remain
-// visible.
+// Responses with an error status are not restored, since applications usually log
+// them. Streaming responses are only restored if there are Adapters.
 type Transport struct {
 	// Base sends the protected requests. If nil, http.DefaultTransport is used.
 	// Anything that signs the request body must go here.
@@ -44,6 +55,36 @@ type Transport struct {
 	// Authorize decides whether the response to a request may be restored. If
 	// nil, all of them are.
 	Authorize func(*http.Request) bool
+
+	// Adapters restore streaming responses (text/event-stream and
+	// application/x-ndjson) as they arrive. The first one that recognizes an event
+	// is used. See package providers.
+	Adapters []Adapter
+
+	// MaxBytes limits the bodies that are kept in memory, and the events of
+	// streaming responses, which otherwise are limited to 64 MiB. If zero, the
+	// other bodies have no limit.
+	MaxBytes int64
+
+	// Strict refuses what would leave without protection: personal data in the URL
+	// and files embedded in JSON as Base64. Headers are not examined.
+	Strict bool
+
+	// Audit is called once for each request, after the response headers or the
+	// error. It must be safe for concurrent use.
+	Audit func(Event)
+}
+
+// Event describes a request without any personal data, so that it can be recorded.
+type Event struct {
+	Method, Host string
+	Status       int // zero if there was no response
+	// Counts has the number of distinct values of each kind that the session knows,
+	// including those of earlier requests.
+	Counts   map[anonimiza.Kind]int
+	Restored bool // whether the original values were put back in the response
+	Err      error
+	Duration time.Duration // until the response headers or, if it was read, its end
 }
 
 type sessionInContext struct{}
@@ -55,7 +96,7 @@ func WithSession(ctx context.Context, s *anonimiza.Session) context.Context {
 }
 
 func (t *Transport) session(ctx context.Context) *anonimiza.Session {
-	if s, _ := ctx.Value(sessionInContext{}).(*anonimiza.Session); s != nil {
+	if s := SessionFrom(ctx); s != nil {
 		return s
 	}
 	if t.NewSession != nil {
@@ -66,31 +107,91 @@ func (t *Transport) session(ctx context.Context) *anonimiza.Session {
 
 // RoundTrip implements http.RoundTripper.
 func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
+	start := time.Now()
 	session := t.session(req.Context())
-	protected, err := anonymizeRequest(req, session)
+	resp, restored, err := t.roundTrip(req, session)
+	if t.Audit != nil {
+		e := Event{Method: req.Method, Host: req.URL.Host, Counts: session.Counts(), Restored: restored, Err: err,
+			Duration: time.Since(start)}
+		if resp != nil {
+			e.Status = resp.StatusCode
+		}
+		t.Audit(e)
+	}
+	return resp, err
+}
+
+func (t *Transport) roundTrip(req *http.Request, session *anonimiza.Session) (resp *http.Response, restored bool, err error) {
+	if t.Strict && personalDataInURL(req.URL, session) {
+		if req.Body != nil {
+			req.Body.Close()
+		}
+		return nil, false, ErrPersonalDataInURL
+	}
+	protected, err := t.anonymizeRequest(req, session)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	base := t.Base
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	resp, err := base.RoundTrip(protected)
+	resp, err = base.RoundTrip(protected)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	if t.Authorize != nil && !t.Authorize(req) {
-		return resp, nil
+	if resp.StatusCode >= 400 || t.Authorize != nil && !t.Authorize(req) {
+		return resp, false, nil
 	}
-	if err := restoreResponse(resp, session); err != nil {
-		return nil, err
+	restored, err = t.restoreResponse(resp, session)
+	if err != nil {
+		return nil, false, err
 	}
-	return resp, nil
+	return resp, restored, nil
+}
+
+// personalDataInURL ignores UUIDs, which are identifiers in URLs, and not Pix keys.
+func personalDataInURL(u *url.URL, s *anonimiza.Session) bool {
+	texts := []string{u.Path}
+	for key, values := range u.Query() {
+		for _, v := range values {
+			texts = append(texts, key+": "+v)
+		}
+	}
+	for _, text := range texts {
+		for _, f := range s.Detect(text) {
+			if f.Kind != anonimiza.Pix {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// readAll reads a body that has at most limit bytes, if there is a limit.
+func readAll(body io.Reader, limit int64) ([]byte, error) {
+	if limit <= 0 {
+		return io.ReadAll(body)
+	}
+	b, err := io.ReadAll(io.LimitReader(body, limit+1))
+	if err == nil && int64(len(b)) > limit {
+		return nil, ErrTooLarge
+	}
+	return b, err
+}
+
+// digestHeaders are no longer true for a body that was changed.
+var digestHeaders = []string{"Content-Digest", "Content-Md5", "Digest", "Repr-Digest"}
+
+func deleteDigests(h http.Header) {
+	for _, name := range digestHeaders {
+		h.Del(name)
+	}
 }
 
 // anonymizeRequest returns a copy of the request with an anonymized body. The
 // original body is always closed, as http.RoundTripper requires.
-func anonymizeRequest(req *http.Request, s *anonimiza.Session) (*http.Request, error) {
+func (t *Transport) anonymizeRequest(req *http.Request, s *anonimiza.Session) (*http.Request, error) {
 	clone := req.Clone(req.Context())
 	// Without this header, http.Transport decompresses the response, which can
 	// then be restored.
@@ -99,17 +200,26 @@ func anonymizeRequest(req *http.Request, s *anonimiza.Session) (*http.Request, e
 		return clone, nil
 	}
 	defer req.Body.Close()
-	body, err := io.ReadAll(req.Body)
+	body, err := readAll(req.Body, t.MaxBytes)
 	if err != nil {
 		return nil, err
 	}
 	// The whole body first, so that a marker already written in it does not end
 	// up pointing to someone else.
 	reserve := func(text string) string { s.Reserve(text); return text }
-	if _, ok := transform(req.Header, body, reserve); !ok {
+	hasFile := false
+	encoded := func(key string) { hasFile = hasFile || !signatures[key] }
+	if _, ok := transform(req.Header, body, visitor{reserve, encoded}); !ok {
 		return nil, ErrNotInspectable
 	}
-	body, _ = transform(req.Header, body, s.Anonymize)
+	if t.Strict && hasFile {
+		return nil, ErrEmbeddedFile
+	}
+	anonymized, _ := transform(req.Header, body, visitor{text: s.Anonymize})
+	if !bytes.Equal(anonymized, body) {
+		deleteDigests(clone.Header)
+	}
+	body = anonymized
 	clone.ContentLength = int64(len(body))
 	clone.TransferEncoding = nil
 	clone.GetBody = func() (io.ReadCloser, error) {
@@ -119,23 +229,36 @@ func anonymizeRequest(req *http.Request, s *anonimiza.Session) (*http.Request, e
 	return clone, nil
 }
 
-// restoreResponse replaces the response body, if it knows how to read it.
-func restoreResponse(resp *http.Response, s *anonimiza.Session) error {
-	if formatOf(resp.Header) == unknown {
-		return nil
+// restoreResponse replaces the response body and reports whether it knows how to
+// read it.
+func (t *Transport) restoreResponse(resp *http.Response, s *anonimiza.Session) (bool, error) {
+	switch f := formatOf(resp.Header); f {
+	case unknown:
+		return false, nil
+	case eventStream, jsonLines:
+		if len(t.Adapters) == 0 {
+			return false, nil
+		}
+		resp.Body = newRestoredStream(resp.Body, s, t.Adapters, t.MaxBytes, f == jsonLines)
+		resp.ContentLength = -1
+		resp.Header.Del("Content-Length")
+		deleteDigests(resp.Header)
+		return true, nil
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := readAll(resp.Body, t.MaxBytes)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if restored, ok := transform(resp.Header, body, s.RestoreResponse); ok && len(body) > 0 {
+	restored, ok := transform(resp.Header, body, visitor{text: s.RestoreResponse})
+	if ok && !bytes.Equal(restored, body) {
 		body = restored
 		resp.ContentLength = int64(len(body))
 		resp.Header.Del("Content-Length")
+		deleteDigests(resp.Header)
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(body))
-	return nil
+	return ok, nil
 }
 
 type format int
@@ -144,6 +267,8 @@ const (
 	unknown format = iota
 	plainText
 	jsonDocument
+	eventStream
+	jsonLines
 )
 
 func formatOf(h http.Header) format {
@@ -161,39 +286,49 @@ func formatOf(h http.Header) format {
 	switch {
 	case mediaType == "application/json" || strings.HasSuffix(mediaType, "+json"):
 		return jsonDocument
-	case strings.HasPrefix(mediaType, "text/") && mediaType != "text/event-stream":
+	case mediaType == "text/event-stream":
+		return eventStream
+	case mediaType == "application/x-ndjson" || mediaType == "application/jsonl":
+		return jsonLines
+	case strings.HasPrefix(mediaType, "text/"):
 		return plainText
 	}
 	return unknown
 }
 
-// transform applies f to the content. The second result is false if the body
+// visitor receives what transform finds. Only encoded is optional.
+type visitor struct {
+	text    func(string) string
+	encoded func(key string) // called for values in Base64, which do not change
+}
+
+// transform applies v to the content. The second result is false if the body
 // could not be examined.
-func transform(h http.Header, body []byte, f func(string) string) ([]byte, bool) {
+func transform(h http.Header, body []byte, v visitor) ([]byte, bool) {
 	if !utf8.Valid(body) {
 		return nil, false
 	}
 	switch formatOf(h) {
 	case plainText:
-		return []byte(f(string(body))), true
+		return []byte(v.text(string(body))), true
 	case jsonDocument:
 		if len(body) == 0 {
 			return body, true
 		}
 		if json.Valid(body) {
-			return transformJSON(body, f), true
+			return transformJSON(body, v), true
 		}
 	}
 	return nil, false
 }
 
-// transformJSON applies f to every string, key and number in a valid JSON
-// document. What f does not change is preserved byte by byte. A changed number
+// transformJSON applies v to every string, key and number in a valid JSON
+// document. What v does not change is preserved byte by byte. A changed number
 // becomes a string.
 //
 // Each value is examined along with its key, which gives context to detection,
 // and a string that contains JSON is examined as JSON.
-func transformJSON(doc []byte, f func(string) string) []byte {
+func transformJSON(doc []byte, v visitor) []byte {
 	var out bytes.Buffer
 	out.Grow(len(doc))
 	key := "" // of the value that comes next
@@ -222,7 +357,7 @@ func transformJSON(doc []byte, f func(string) string) []byte {
 			i++
 			continue
 		}
-		changed := transformValue(key, value, f)
+		changed := transformValue(key, value, v)
 		if bytes.HasPrefix(bytes.TrimLeft(doc[i:], " \t\r\n"), []byte(":")) {
 			key = value
 		}
@@ -235,22 +370,25 @@ func transformJSON(doc []byte, f func(string) string) []byte {
 	return out.Bytes()
 }
 
-func transformValue(key, value string, f func(string) string) string {
+func transformValue(key, value string, v visitor) string {
 	if isEncoded(key, value) {
+		if v.encoded != nil {
+			v.encoded(key)
+		}
 		return value
 	}
-	if v := strings.TrimSpace(value); strings.HasPrefix(v, "{") || strings.HasPrefix(v, "[") {
+	if s := strings.TrimSpace(value); strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[") {
 		if json.Valid([]byte(value)) {
-			return string(transformJSON([]byte(value), f))
+			return string(transformJSON([]byte(value), v))
 		}
 	}
 	if key != "" {
 		prefix := key + ": "
-		if changed := f(prefix + value); strings.HasPrefix(changed, prefix) {
+		if changed := v.text(prefix + value); strings.HasPrefix(changed, prefix) {
 			return changed[len(prefix):]
 		}
 	}
-	return f(value)
+	return v.text(value)
 }
 
 func encodeString(s string) []byte {
@@ -263,9 +401,16 @@ func encodeString(s string) []byte {
 
 // encodedFields are the fields in which AI services exchange Base64 values, such
 // as reasoning signatures and files. Sending them altered makes requests fail.
+//
+// The first ones are signatures, which only the service that issued them can read. The
+// others may be files.
 var encodedFields = map[string]bool{
 	"signature": true, "thoughtSignature": true, "thought_signature": true,
 	"encrypted_content": true, "data": true, "b64_json": true,
+}
+
+var signatures = map[string]bool{
+	"signature": true, "thoughtSignature": true, "thought_signature": true, "encrypted_content": true,
 }
 
 // reDataURL does not accept parameters, such as a file name, because they may

@@ -82,6 +82,23 @@ func TestRestoreResponseWithoutBrackets(t *testing.T) {
 	}
 }
 
+// [EMAIL_1 may be the start of [EMAIL_12], cut by a limit of tokens.
+func TestCutMarkerIsNotRestored(t *testing.T) {
+	s := NewSession()
+	s.Anonymize("ana@x.com")
+	for in, want := range map[string]string{
+		"a [EMAIL_1": "a [EMAIL_1", `EMAIL_1 \[EMAIL\_1`: `ana@x.com \[EMAIL\_1`, "[EMAIL_1 b": "[ana@x.com b", "a EMAIL_1": "a ana@x.com",
+	} {
+		if got := s.RestoreResponse(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+		st := s.Stream()
+		if got := st.Write(in) + st.Flush(); got != want {
+			t.Errorf("%q in a stream: got %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestPseudonymWithoutBrackets(t *testing.T) {
 	key, err := NewKey([]byte(strings.Repeat("k", 32)))
 	if err != nil {

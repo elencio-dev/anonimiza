@@ -286,10 +286,20 @@ func (s *Session) Restore(text string) string {
 // RestoreResponse is like Restore, but also recognizes slightly altered markers,
 // such as [cpf 1], \[CPF\_1\] and CPF_1. Use it on text written by an AI.
 func (s *Session) RestoreResponse(text string) string {
-	return s.restoreResponse(text, false)
+	return s.restoreResponse(text, false, true)
 }
 
-func (s *Session) restoreResponse(text string, escape bool) string {
+// reCutMarker matches a marker without its end, as in an answer interrupted by a
+// limit: [CPF_1 may have been [CPF_12], which belongs to someone else.
+var reCutMarker = regexp.MustCompile(`\\?\[ ?[A-Z]{2,12}\\?_[0-9A-F]{1,16}$`)
+
+// restoreResponse restores a text or, if it is not complete, a part of it.
+func (s *Session) restoreResponse(text string, escape, complete bool) string {
+	if complete && strings.Contains(text, "[") {
+		if m := reCutMarker.FindStringIndex(text); m != nil {
+			return s.restoreResponse(text[:m[0]], escape, false) + text[m[0]:]
+		}
+	}
 	return s.replace(reAlteredMarker, text, escape, func(m string) (marker, before string) {
 		// A backslash before "[" only belongs to the marker if there is another
 		// before "_" or "]". Otherwise it is part of the text, as in C:\[EMAIL_1].

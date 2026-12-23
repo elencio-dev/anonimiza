@@ -1,0 +1,140 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+type buffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (b *buffer) Write(p []byte) (int, error) { b.mu.Lock(); defer b.mu.Unlock(); return b.b.Write(p) }
+func (b *buffer) String() string              { b.mu.Lock(); defer b.mu.Unlock(); return b.b.String() }
+
+func start(t *testing.T, args ...string) (address string, logs *buffer) {
+	t.Helper()
+	ctx, stop := context.WithCancel(context.Background())
+	output, logs := &buffer{}, &buffer{}
+	done := make(chan int)
+	go func() { done <- run(ctx, append(args, "-listen", "127.0.0.1:0"), output, logs) }()
+	t.Cleanup(func() {
+		stop()
+		if code := <-done; code != 0 {
+			t.Errorf("exit code %d: %s", code, logs)
+		}
+	})
+	for i := 0; i < 500; i++ {
+		if m := regexp.MustCompile(`http://127\.0\.0\.1:\d+`).FindString(output.String()); m != "" {
+			return m, logs
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("the proxy did not start")
+	return "", nil
+}
+
+func TestProxy(t *testing.T) {
+	var got *http.Request
+	var body string
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got, body = r, string(b)
+		if r.URL.Path == "/api/v1/stream" {
+			w.Header().Set("Content-Type", "text/event-stream")
+			io.WriteString(w, `data: {"choices":[{"index":0,"delta":{"content":"oi [NOM"}}]}`+"\n\n"+
+				`data: {"choices":[{"index":0,"delta":{"content":"E_1]"}}]}`+"\n\ndata: [DONE]\n\n")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"text":"oi [NOME_1]"}`)
+	}))
+	defer service.Close()
+	address, logs := start(t, "-to", service.URL+"/api", "-context", "-strict")
+
+	send := func(path, body string, headers ...string) (int, string) {
+		req, _ := http.NewRequest("POST", address+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer k")
+		for i := 0; i < len(headers); i += 2 {
+			req.Header.Set(headers[i], headers[i+1])
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(b)
+	}
+
+	const in = `{"messages":[{"role":"user","content":"Sou o cliente Zuleica Prado"}]}`
+	if status, out := send("/v1/chat?x=1", in); status != 200 || out != `{"text":"oi Zuleica Prado"}` {
+		t.Errorf("%d %s", status, out)
+	}
+	if got.URL.String() != "/api/v1/chat?x=1" || got.Header.Get("Authorization") != "Bearer k" || "http://"+got.Host != service.URL ||
+		got.Header.Get("X-Forwarded-For") != "" || body != `{"messages":[{"role":"user","content":"Sou o cliente [NOME_1]"}]}` {
+		t.Errorf("service got %s %s %v\n%s", got.Host, got.URL, got.Header, body)
+	}
+	if _, out := send("/v1/stream", in); !strings.Contains(out, "Zuleica Prado") || strings.Contains(out, "NOM") {
+		t.Errorf("stream: %s", out)
+	}
+	got = nil
+	for name, c := range map[string]struct {
+		path, body string
+		headers    []string
+		status     int
+	}{
+		"url":     {"/v1/ana@x.com", in, nil, 422},
+		"invalid": {"/v1/chat", `{"a`, nil, 422},
+		"page":    {"/v1/chat", in, []string{"Origin", "https://exemplo.com"}, 403},
+	} {
+		if status, out := send(c.path, c.body, c.headers...); status != c.status || strings.Contains(out, "ana@x.com") {
+			t.Errorf("%s: %d %s", name, status, out)
+		}
+	}
+	if got != nil {
+		t.Error("a refused request was sent")
+	}
+	if l := logs.String(); !strings.Contains(l, "POST 200 replaced=[NOME:1]") || strings.Contains(l, "Zuleica") || strings.Contains(l, "ana@") {
+		t.Errorf("logs: %s", l)
+	}
+}
+
+func TestServiceThatDoesNotAnswer(t *testing.T) {
+	address, logs := start(t, "-to", "http://127.0.0.1:1", "-quiet")
+	resp, err := http.Post(address, "text/plain", strings.NewReader("a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 502 || logs.String() != "" {
+		t.Errorf("%d, logs %q", resp.StatusCode, logs)
+	}
+}
+
+func TestIncorrectUsage(t *testing.T) {
+	for _, args := range [][]string{
+		{}, {"-to", "ftp://x"}, {"-to", "x"}, {"-to", "http://u:p@x"}, {"-nada"}, {"-to", "http://x", "extra"}, {"-to", "http://x", "-max-bytes", "0"},
+	} {
+		if code := run(context.Background(), args, io.Discard, io.Discard); code != 2 {
+			t.Errorf("%v: exit code %d", args, code)
+		}
+	}
+	var out bytes.Buffer
+	if code := run(context.Background(), []string{"-h"}, &out, io.Discard); code != 0 || out.String() != usage {
+		t.Errorf("help: %d %s", code, out.String())
+	}
+	if code := run(context.Background(), []string{"-to", "http://x", "-listen", "256.0.0.1:1"}, io.Discard, io.Discard); code != 1 {
+		t.Errorf("invalid address: exit code %d", code)
+	}
+}

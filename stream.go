@@ -36,13 +36,13 @@ func (st *Stream) Write(piece string) string {
 	if m := rePartialMarker.FindStringIndex(text); m != nil {
 		cut = m[0]
 	}
-	return st.release(text, cut)
+	return st.release(text, cut, false)
 }
 
 // Flush returns what was held back. Call it when the text ends.
 func (st *Stream) Flush() string {
 	text := st.before() + st.pending
-	return st.release(text, len(text))
+	return st.release(text, len(text), true)
 }
 
 // before stands for the characters already returned: only whether they form a word
@@ -54,14 +54,14 @@ func (st *Stream) before() string {
 	return ""
 }
 
-func (st *Stream) release(text string, cut int) string {
+func (st *Stream) release(text string, cut int, complete bool) string {
 	start := len(st.before())
 	st.pending = text[cut:]
 	if cut > start {
 		c := text[cut-1]
 		st.inWord = isASCIIAlnum(c) || c == '_'
 	}
-	return st.session.restoreResponse(text[:cut], st.escape)[start:]
+	return st.session.restoreResponse(text[:cut], st.escape, complete)[start:]
 }
 
 // escapeJSON returns the value as it is written inside a JSON string.
