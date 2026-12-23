@@ -1,6 +1,5 @@
-// O comando anonimiza lê a entrada padrão, ou o arquivo indicado, e escreve o
-// texto anonimizado na saída padrão. As quantidades encontradas vão para a
-// saída de erros.
+// Command anonimiza reads standard input, or the given file, and writes the
+// anonymized text to standard output. The counts go to standard error.
 package main
 
 import (
@@ -8,80 +7,83 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 
-	"github.com/seu-usuario/anonimiza"
+	"github.com/elencio-dev/anonimiza"
 )
 
-const uso = `uso: anonimiza [opções] [arquivo]
+const usage = `usage: anonimiza [options] [file]
 
-Sem arquivo, lê a entrada padrão.
+Without a file, reads standard input.
 
-  -contexto     detecta também nomes, cidades, endereços, CEP, RG, nascimento
-                e cartões, com mais chance de erro
-  -pseudonimos  usa marcadores iguais entre execuções, calculados com a chave
-                da variável de ambiente ANONIMIZA_CHAVE (32 bytes ou mais)
+  -context     also detects names, cities, addresses, CEP, RG, birth dates and
+               cards, with more mistakes
+  -pseudonyms  uses markers that are the same across runs, computed with the key
+               in the ANONIMIZA_KEY environment variable (32 bytes or more)
 `
 
 func main() {
-	os.Exit(executar(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-// executar devolve o código de saída: 0 em caso de sucesso, 1 em caso de falha
-// e 2 em caso de uso incorreto.
-func executar(args []string, entrada io.Reader, saida, erros io.Writer) int {
-	// Um erro pode citar o nome de um arquivo ou um argumento com dados pessoais.
-	falhar := func(codigo int, err error) int {
-		msg, _ := anonimiza.Anonimizar(err.Error())
-		fmt.Fprintln(erros, "anonimiza:", msg)
-		if codigo == 2 {
-			fmt.Fprint(erros, uso)
+// run returns the exit code: 0 on success, 1 on failure and 2 on incorrect usage.
+func run(args []string, input io.Reader, output, errOutput io.Writer) int {
+	fail := func(code int, err error) int {
+		// A file name may contain personal data.
+		var withPath *fs.PathError
+		if errors.As(err, &withPath) {
+			err = withPath.Err
 		}
-		return codigo
+		fmt.Fprintln(errOutput, "anonimiza:", err)
+		if code == 2 {
+			fmt.Fprint(errOutput, usage)
+		}
+		return code
 	}
 
-	opcoes := flag.NewFlagSet("anonimiza", flag.ContinueOnError)
-	opcoes.SetOutput(io.Discard)
-	contexto := opcoes.Bool("contexto", false, "")
-	pseudonimos := opcoes.Bool("pseudonimos", false, "")
-	if err := opcoes.Parse(args); errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(saida, uso)
+	flags := flag.NewFlagSet("anonimiza", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	contextual := flags.Bool("context", false, "")
+	pseudonyms := flags.Bool("pseudonyms", false, "")
+	if err := flags.Parse(args); errors.Is(err, flag.ErrHelp) {
+		fmt.Fprint(output, usage)
 		return 0
 	} else if err != nil {
-		return falhar(2, err)
+		return fail(2, errors.New("invalid option")) // err would repeat the argument
 	}
-	if opcoes.NArg() > 1 {
-		return falhar(2, errors.New("indique no máximo um arquivo"))
+	if flags.NArg() > 1 {
+		return fail(2, errors.New("give at most one file"))
 	}
 
-	var config []anonimiza.Opcao
-	if *contexto {
-		config = append(config, anonimiza.ComContexto())
+	var options []anonimiza.Option
+	if *contextual {
+		options = append(options, anonimiza.WithContextDetection())
 	}
-	if *pseudonimos {
-		chave, err := anonimiza.NovaChave([]byte(os.Getenv("ANONIMIZA_CHAVE")))
+	if *pseudonyms {
+		key, err := anonimiza.NewKey([]byte(os.Getenv("ANONIMIZA_KEY")))
 		if err != nil {
-			return falhar(1, fmt.Errorf("ANONIMIZA_CHAVE: %w", err))
+			return fail(1, fmt.Errorf("ANONIMIZA_KEY: %w", err))
 		}
-		config = append(config, anonimiza.ComChave(chave), anonimiza.SemReversao())
+		options = append(options, anonimiza.WithKey(key), anonimiza.Irreversible())
 	}
 
-	if opcoes.NArg() == 1 {
-		f, err := os.Open(opcoes.Arg(0))
+	if flags.NArg() == 1 {
+		f, err := os.Open(flags.Arg(0))
 		if err != nil {
-			return falhar(1, err)
+			return fail(1, err)
 		}
 		defer f.Close()
-		entrada = f
+		input = f
 	}
-	texto, err := io.ReadAll(entrada)
+	text, err := io.ReadAll(input)
 	if err != nil {
-		return falhar(1, err)
+		return fail(1, err)
 	}
-	seguro, sessao := anonimiza.Anonimizar(string(texto), config...)
-	if _, err := io.WriteString(saida, seguro); err != nil {
-		return falhar(1, err)
+	safe, session := anonimiza.Anonymize(string(text), options...)
+	if _, err := io.WriteString(output, safe); err != nil {
+		return fail(1, err)
 	}
-	fmt.Fprintln(erros, "encontrados:", sessao.Contagem())
+	fmt.Fprintln(errOutput, "found:", session.Counts())
 	return 0
 }

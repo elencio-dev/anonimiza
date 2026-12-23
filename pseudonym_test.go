@@ -1,0 +1,132 @@
+package anonimiza
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+const testSecret = "0123456789abcdef0123456789abcdef"
+
+func testKey(t testing.TB, secret string) Key {
+	t.Helper()
+	c, err := NewKey([]byte(secret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// The expected value was computed with openssl:
+// printf 'CPF:52998224725' | openssl dgst -sha256 -hmac <secret>
+func TestKnownPseudonym(t *testing.T) {
+	got, s := Anonymize("CPF 529.982.247-25", WithKey(testKey(t, testSecret)))
+	if want := "CPF [CPF_365A5FA9B655A3E9]"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if back := s.Restore(got); back != "CPF 529.982.247-25" {
+		t.Errorf("restore: %q", back)
+	}
+}
+
+func TestPseudonymIgnoresSpelling(t *testing.T) {
+	c := testKey(t, testSecret)
+	for _, spellings := range [][]string{
+		{"529.982.247-25", "52998224725", "529 982 247 25"},
+		{"12.ABC.345/01DE-35", "12abc34501de35"},
+		{"Ana@X.com", "ana@x.com"},
+		{"(11) 98765-4321", "+55 11 98765-4321", "011987654321"},
+		{"123E4567-E89B-42D3-A456-426614174000", "123e4567-e89b-42d3-a456-426614174000"},
+	} {
+		want, _ := Anonymize(spellings[0], WithKey(c))
+		for _, g := range spellings[1:] {
+			if got, _ := Anonymize(g, WithKey(c)); got != want {
+				t.Errorf("%q got %q, but %q got %q", spellings[0], want, g, got)
+			}
+		}
+	}
+}
+
+func TestPseudonymSeparatesPeopleAndKeys(t *testing.T) {
+	c := testKey(t, testSecret)
+	ana, _ := Anonymize("ana@x.com", WithKey(c))
+	bia, _ := Anonymize("bia@x.com", WithKey(c))
+	other, _ := Anonymize("ana@x.com", WithKey(testKey(t, strings.Repeat("z", 32))))
+	if ana == bia || ana == other {
+		t.Errorf("equal pseudonyms: %q %q %q", ana, bia, other)
+	}
+}
+
+func TestRestoreReturnsTheFirstSpelling(t *testing.T) {
+	safe, s := Anonymize("529.982.247-25 e 52998224725", WithKey(testKey(t, testSecret)))
+	if got := s.Restore(safe); got != "529.982.247-25 e 529.982.247-25" {
+		t.Error(got)
+	}
+	if n := s.Counts()[CPF]; n != 1 {
+		t.Errorf("count = %d, want 1", n)
+	}
+}
+
+func TestIrreversibleDoesNotReturnOriginals(t *testing.T) {
+	safe, s := Anonymize("ana@x.com, ana@x.com", WithKey(testKey(t, testSecret)), Irreversible())
+	if got := s.Restore(safe); got != safe || strings.Contains(safe, "ana") {
+		t.Errorf("text %q, restored %q", safe, got)
+	}
+	if n := s.Counts()[Email]; n != 1 {
+		t.Errorf("count = %d, want 1", n)
+	}
+}
+
+func TestIrreversibleRequiresKey(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("Irreversible without WithKey should panic")
+		}
+	}()
+	NewSession(Irreversible())
+}
+
+func TestShortOrEmptyKeyIsRejected(t *testing.T) {
+	if _, err := NewKey([]byte(strings.Repeat("k", 31))); err == nil {
+		t.Error("31-byte key was accepted")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("empty Key should panic")
+		}
+	}()
+	NewSession(WithKey(Key{}))
+}
+
+func TestKeyDoesNotChangeWithSourceBuffer(t *testing.T) {
+	b := []byte(testSecret)
+	c, _ := NewKey(b)
+	before, _ := Anonymize("ana@x.com", WithKey(c))
+	for i := range b {
+		b[i] = 0
+	}
+	if after, _ := Anonymize("ana@x.com", WithKey(c)); after != before {
+		t.Errorf("%q became %q", before, after)
+	}
+}
+
+func TestKeyDoesNotLeakInLogs(t *testing.T) {
+	c := testKey(t, testSecret)
+	s := NewSession(WithKey(c))
+	config := struct{ inner Key }{c}
+	bytes := strings.Trim(fmt.Sprint([]byte(testSecret)[:8]), "[]")
+	hex := fmt.Sprintf("%x", testSecret[:8])
+	for _, v := range []any{c, &c, config, s} {
+		outputs := []string{}
+		for _, f := range []string{"%v", "%+v", "%#v", "%s", "%x", "%d", "%q"} {
+			outputs = append(outputs, fmt.Sprintf(f, v))
+		}
+		j, _ := json.Marshal(v)
+		for _, out := range append(outputs, string(j)) {
+			if strings.Contains(out, testSecret[:8]) || strings.Contains(out, bytes) || strings.Contains(out, hex) {
+				t.Errorf("%T leaked: %s", v, out)
+			}
+		}
+	}
+}

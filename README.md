@@ -1,157 +1,156 @@
 # anonimiza
 
-Troca dados pessoais brasileiros por marcadores antes que o texto vá para uma IA, um log ou outro sistema. Funciona offline, sem dependências, e permite reverter.
+**English** · [Português](README.pt-BR.md)
+
+Replaces Brazilian personal data with markers before text goes to an AI, a log or another system. Works offline, has no dependencies, and can be reversed.
 
 ```go
-seguro, sessao := anonimiza.Anonimizar("Ana, CPF 529.982.247-25, ana@x.com.br")
+safe, session := anonimiza.Anonymize("Ana, CPF 529.982.247-25, ana@x.com.br")
 // Ana, CPF [CPF_1], [EMAIL_1]
 
-resposta := chamarIA(seguro)
-fmt.Println(sessao.Reverter(resposta))
+response := callAI(safe)
+fmt.Println(session.Restore(response))
 ```
 
-## Instalação
-
-Antes de publicar, troque `github.com/seu-usuario/anonimiza` pelo endereço do seu repositório em `go.mod`, `cmd/anonimiza/`, `protecao/` e neste arquivo. Depois:
+## Installation
 
 ```sh
-go get github.com/seu-usuario/anonimiza
+go get github.com/elencio-dev/anonimiza
+go install github.com/elencio-dev/anonimiza/cmd/anonimiza@latest # command line tool
 ```
 
-Para testar agora, dentro da pasta:
+## What it detects
 
-```sh
-go test ./...
-echo "CPF 529.982.247-25" | go run ./cmd/anonimiza
-```
+It is made for texts in Portuguese, and markers use Portuguese names.
 
-## O que detecta
+| Kind | Marker | Rule |
+|---|---|---|
+| `CPF` | `CPF` | Fully masked, or 11 digits with valid check digits |
+| `CNPJ` | `CNPJ` | Numeric and alphanumeric, with the same rule |
+| `Email` | `EMAIL` | Usual format |
+| `Phone` | `TELEFONE` | Landline and mobile with a valid area code; mobile without area code only with a hyphen |
+| `Pix` | `PIX` | Random key (UUID v4). Other Pix keys fall into the kinds above |
 
-| Tipo | Regra |
-|---|---|
-| CPF | Máscara completa, ou 11 dígitos com verificador válido |
-| CNPJ | Numérico e alfanumérico, com a mesma regra |
-| E-mail | Formato usual |
-| Telefone | Fixo e celular com DDD válido; celular sem DDD só com hífen |
-| Pix | Chave aleatória (UUID v4). As outras chaves entram nos tipos acima |
+With `anonimiza.WithContextDetection()`, it also looks for:
 
-Com `anonimiza.ComContexto()`, também procura:
+| Kind | Marker | Rule |
+|---|---|---|
+| `Name` | `NOME` | After words such as "cliente", "Sr." or "nome:", or a common first name followed by a surname |
+| `City` | `CIDADE` | After "mora em", "natural de", "cidade:" and similar |
+| `Address` | `ENDERECO` | Street, avenue, square etc., with number and unit |
+| `CEP` | `CEP` | With a hyphen, or eight digits after "CEP" |
+| `RG` | `RG` | After "RG", "identidade" or "registro geral" |
+| `BirthDate` | `NASCIMENTO` | Date after "nascimento", "nascido em" or "DN" |
+| `Card` | `CARTAO` | 15 or 16 digits with a valid check digit, even without a word announcing it |
 
-| Tipo | Regra |
-|---|---|
-| Nome | Depois de palavras como "cliente", "Sr." ou "nome:", ou um prenome comum seguido de sobrenome |
-| Cidade | Depois de "mora em", "natural de", "cidade:" e parecidos |
-| Endereço | Rua, avenida, praça etc., com número e complemento |
-| CEP | Com hífen, ou oito dígitos depois de "CEP" |
-| RG | Depois de "RG", "identidade" ou "registro geral" |
-| Nascimento | Data depois de "nascimento", "nascido em" ou "DN" |
-| Cartão | 15 ou 16 dígitos com verificador válido |
-
-Essa detecção é opcional porque erra mais. Desligue tipos específicos com `Ignorar`, em qualquer ordem:
+This detection is optional because it is wrong more often. Turn off specific kinds with `Ignore`, in any order:
 
 ```go
-s := anonimiza.NovaSessao(anonimiza.ComContexto(), anonimiza.Ignorar(anonimiza.Cidade))
+s := anonimiza.NewSession(anonimiza.WithContextDetection(), anonimiza.Ignore(anonimiza.City))
 ```
 
-## Conversas
+## Conversations
 
-Use uma sessão para manter os mesmos marcadores entre mensagens:
+Use a session to keep the same markers across messages:
 
 ```go
-s := anonimiza.NovaSessao()
-defer s.Descartar()
-s.Anonimizar("a@b.com")           // [EMAIL_1]
-s.Anonimizar("c@d.com e a@b.com") // [EMAIL_2] e [EMAIL_1]
+s := anonimiza.NewSession()
+defer s.Discard()
+s.Anonymize("a@b.com")           // [EMAIL_1]
+s.Anonymize("c@d.com e a@b.com") // [EMAIL_2] e [EMAIL_1]
 ```
 
-Crie uma sessão por conversa ou usuário. Compartilhá-la entre usuários permitiria reverter dados de outra pessoa. `Descartar` faz a sessão esquecer os valores originais.
+Create one session per conversation or user. Sharing it between users would allow restoring someone else's data. `Discard` makes the session forget the original values.
 
-Se seus logs usam UUID v4 como identificador, desligue o Pix: `anonimiza.NovaSessao(anonimiza.Ignorar(anonimiza.Pix))`.
+If your logs use UUID v4 as identifiers, turn Pix off: `anonimiza.NewSession(anonimiza.Ignore(anonimiza.Pix))`.
 
-## Pseudônimos iguais entre sessões
+## Pseudonyms that are the same across sessions
 
-Com uma chave, os marcadores são calculados com HMAC-SHA256. O mesmo dado recebe sempre o mesmo pseudônimo, mesmo escrito de outra forma (`529.982.247-25` e `52998224725`):
+With a key, markers are computed with HMAC-SHA256. The same data always gets the same pseudonym, even if punctuation, case or accents differ (`529.982.247-25` and `52998224725`):
 
 ```go
-chave, err := anonimiza.NovaChave(segredo) // 32 bytes ou mais
-s := anonimiza.NovaSessao(anonimiza.ComChave(chave), anonimiza.SemReversao())
-s.Anonimizar("CPF 529.982.247-25") // CPF [CPF_365A5FA9B655A3E9], conforme a chave
+key, err := anonimiza.NewKey(secret) // 32 bytes or more
+s := anonimiza.NewSession(anonimiza.WithKey(key), anonimiza.Irreversible())
+s.Anonymize("CPF 529.982.247-25") // CPF [CPF_365A5FA9B655A3E9], depending on the key
 ```
 
-- `SemReversao` não guarda os valores originais. É a opção indicada para logs.
-- Sem ela, `Reverter` devolve a primeira grafia vista na sessão.
-- Guarde a chave fora do código. Quem a tem descobre CPFs e telefones testando todas as combinações.
-- Trocar a chave muda todos os pseudônimos.
+- `Irreversible` does not store the original values. It is the recommended option for logs.
+- Without it, `Restore` returns the first spelling seen in the session.
+- Keep the key out of the code. Whoever has it can find CPFs and phones by trying every combination.
+- Abbreviations count as different data: `Rua Augusta` and `R. Augusta` get different pseudonyms.
+- Changing the key changes every pseudonym.
 
-## Camada para APIs de IA
+## Layer for AI APIs
 
-O pacote `protecao` anonimiza os pedidos e reverte as respostas de qualquer cliente HTTP, inclusive o de SDKs que aceitam um `*http.Client`:
+Package `protect` anonymizes requests and restores responses for any HTTP client, including those of SDKs that accept an `*http.Client`:
 
 ```go
-cliente := &http.Client{Transport: &protecao.Transporte{
-	NovaSessao: func() *anonimiza.Sessao {
-		return anonimiza.NovaSessao(anonimiza.ComContexto())
+client := &http.Client{Transport: &protect.Transport{
+	NewSession: func() *anonimiza.Session {
+		return anonimiza.NewSession(anonimiza.WithContextDetection())
 	},
 }}
 ```
 
-- **Isolamento:** cada pedido usa uma sessão própria. Para manter os marcadores em uma conversa, use `protecao.ComSessao(ctx, sessao)`.
-- **Autorização:** o campo `Autorizar` decide quais respostas podem ser revertidas.
-- **Pedidos que não podem ser examinados não saem:** uploads, corpos comprimidos e JSON inválido devolvem `ErrNaoInspecionavel`.
-- **Marcadores alterados:** variações como `[cpf 1]` e `[CPF\_1]` também são revertidas. Fora da camada, use `ReverterResposta`.
+- **Isolation:** each request uses its own session. To keep markers throughout a conversation, use `protect.WithSession(ctx, session)`.
+- **Authorization:** the `Authorize` field decides which responses may be restored.
+- **Requests that cannot be examined are not sent:** uploads, compressed bodies, invalid JSON and text not in UTF-8 return `ErrNotInspectable`.
+- **Context in JSON:** field names help detection, as in `"nome": "Zuleica"`, and JSON inside strings is examined too.
+- **Altered markers:** variations such as `[cpf 1]` and `[CPF\_1]` are also restored. Outside the layer, use `RestoreResponse`.
 
-O que a camada **não** faz:
+What the layer does **not** do:
 
-- Não examina o endereço nem os cabeçalhos do pedido.
-- Não examina imagens e arquivos embutidos no JSON.
-- Não reverte respostas em streaming: elas chegam com os marcadores. Junte o texto e chame `ReverterResposta`.
-- Não funciona se o corpo for assinado antes dela, como na AWS. Assine no `Transporte.Base`.
-- Pode trocar um número do JSON por texto, se ele parecer um dado pessoal.
+- It does not examine the request URL or headers.
+- It does not examine images and files embedded in the JSON.
+- It does not restore streaming responses: they arrive with the markers. Join the text and call `RestoreResponse`.
+- It does not work if the body is signed before it, as on AWS. Sign in `Transport.Base`.
+- It does not keep the type of a JSON number that looks like personal data: it becomes a string. Keys are replaced too.
 
-A resposta de uma IA não é confiável. Se ela puser um marcador dentro de um link ou imagem, a reversão colocará o dado nesse endereço. Não carregue links e imagens de respostas revertidas sem verificar o destino.
+An AI response is not trustworthy. If it puts a marker inside a link or image, restoring will put the data in that address. Do not load links and images from restored responses without checking where they go.
 
-## Terminal
+## Command line
 
 ```sh
-anonimiza arquivo.txt
-anonimiza -contexto < entrada.txt > saida.txt
-ANONIMIZA_CHAVE="$(cat chave.txt)" anonimiza -pseudonimos app.log
+anonimiza file.txt
+anonimiza -context < input.txt > output.txt
+ANONIMIZA_KEY="$(cat key.txt)" anonimiza -pseudonyms app.log
 ```
 
-O texto vai para a saída padrão e as quantidades, para a saída de erros. O código de saída é 0 em caso de sucesso, 1 em caso de falha e 2 em caso de uso incorreto. O comando não reverte: a sessão termina com ele.
+Text goes to standard output and the counts to standard error. The exit code is 0 on success, 1 on failure and 2 on incorrect usage. The command does not restore: the session ends with it.
 
-## Taxa de acerto
+## Accuracy
 
-| Medida | Padrão | Com contexto |
+| Measure | Default | With context |
 |---|---|---|
-| Precisão: achados que estavam corretos | 95,5% (21 de 22) | 95,8% (46 de 48) |
-| Recall: dados que foram encontrados | 77,8% (21 de 27) | 80,7% (46 de 57) |
-| F1: equilíbrio entre as duas | 85,7% | 87,6% |
+| Precision: findings that were correct | 95.5% (21 of 22) | 95.8% (46 of 48) |
+| Recall: data that was found | 77.8% (21 of 27) | 80.7% (46 of 57) |
+| F1: balance between the two | 85.7% | 87.6% |
 
-A segunda coluna usa mais textos, então as duas não são comparáveis entre si. O corpus é pequeno, sintético, escrito por quem fez a detecção e inclui de propósito casos que a biblioteca não reconhece. Os números servem para acompanhar a evolução, não para prever o acerto nos seus textos. Reproduza com `go test -run Avaliacao -v .`
+The second column uses more texts, so the two are not comparable. The corpus is small, synthetic, written by the author of the detection, and purposely includes cases the library does not recognize. The numbers are meant to track progress, not to predict accuracy on your texts. Reproduce them with `go test -run Evaluation -v .`
 
-## Limitações
+## Limitations
 
-- **Por padrão, não detecta nomes, endereços, RG, datas de nascimento nem cartões.** Com `ComContexto`, detecta parte deles.
-- Mesmo com contexto, não detecta nomes em minúsculas, prenomes isolados, nomes incomuns sem uma palavra que os anuncie nem cidades soltas.
-- Não detecta dados bancários, de saúde ou outros dados sensíveis.
-- Não detecta dados por extenso ("arroba", "cinco dois nove") nem dígitos separados um a um.
-- Não detecta telefone fixo sem DDD, fixo de dez dígitos sem formatação nem celular sem DDD e sem hífen.
-- Sem chave, o mesmo CPF com e sem máscara recebe marcadores diferentes, para que a reversão devolva o texto exato.
-- A sessão guarda os valores originais em memória. Quem tem a sessão consegue reverter os dados. `Descartar` libera essa memória, mas não a sobrescreve.
+- **By default, it does not detect names, addresses, RG, birth dates or cards.** With `WithContextDetection`, it detects some of them.
+- Even with context, it does not detect names in lower case, first names alone, uncommon names without a word announcing them, or cities on their own.
+- It does not detect names with escaped accents (`Jo\u00e3o`) in plain text. In JSON, the layer decodes them.
+- It does not detect bank, health or other sensitive data.
+- It does not detect spelled out data ("arroba", "cinco dois nove") or digits separated one by one.
+- It does not detect landlines without area code, unformatted ten-digit landlines, or mobiles without area code and hyphen.
+- Without a key, the same CPF with and without a mask gets different markers, so that restoring returns the exact text.
+- The session keeps the original values in memory. Whoever has the session can restore the data. `Discard` frees that memory, but does not overwrite it.
 
-## Responsabilidades e LGPD
+## Responsibilities and LGPD
 
-O resultado é uma pseudonimização, não uma anonimização: há reversão, e o restante do texto ainda pode identificar alguém. Usar a biblioteca não garante, sozinha, conformidade com a LGPD. Cabe a quem a integra:
+The result is pseudonymization, not anonymization: it can be reversed, and the rest of the text may still identify someone. Using the library does not, by itself, ensure compliance with the LGPD, the Brazilian data protection law. Whoever integrates it must:
 
-- avaliar o acerto da detecção com textos reais do próprio caso;
-- isolar sessões, proteger a chave e definir quem pode reverter;
-- decidir se o que não é detectado pode ser enviado ao serviço externo.
+- evaluate detection with real texts from their own case;
+- isolate sessions, protect the key and define who may restore;
+- decide whether what is not detected can be sent to the external service.
 
-## Alternativas
+## Alternatives
 
-Verificado em dezembro de 2026, pela documentação e, nas duas em Go, por leitura de parte do código:
+Checked in December 2026, from the documentation and, for the two in Go, by reading part of the code:
 
-- [alcatraz](https://github.com/hoophq/alcatraz) (Go): cobre mais documentos brasileiros. O reconhecedor de CNPJ só aceita dígitos.
-- [wuming](https://github.com/taoq-ai/wuming) (Go): cobre vários países e já numera marcadores. O detector de CNPJ só aceita dígitos.
-- [tarja](https://pypi.org/project/tarja/) (Python): cobre CNPJ alfanumérico e tem reversão. Não detecta e-mail.
+- [alcatraz](https://github.com/hoophq/alcatraz) (Go): covers more Brazilian documents. The CNPJ recognizer only accepts digits.
+- [wuming](https://github.com/taoq-ai/wuming) (Go): covers several countries and already numbers markers. The CNPJ detector only accepts digits.
+- [tarja](https://pypi.org/project/tarja/) (Python): covers alphanumeric CNPJ and has reversal. Does not detect e-mail.

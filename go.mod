@@ -1,3 +1,3 @@
-module github.com/seu-usuario/anonimiza
+module github.com/elencio-dev/anonimiza
 
 go 1.20

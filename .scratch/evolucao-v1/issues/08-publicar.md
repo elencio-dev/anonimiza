@@ -7,5 +7,5 @@
 **Status:** ready-for-human
 
 - [ ] LICENSE adicionada
-- [ ] Endereço do módulo substituído
+- [x] Endereço do módulo substituído
 - [ ] Versão publicada

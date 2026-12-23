@@ -38,7 +38,7 @@ Consolidar a biblioteca e o comando, acrescentar pseudônimos determinísticos c
 - A chave é um tipo próprio, criado por um construtor que recusa menos de 32 bytes.
 - Pseudônimos seguem o ADR 0001; detecção por contexto, o ADR 0002; camada, o ADR 0003.
 - A detecção por contexto usa a mesma tabela de detectores, com um gatilho antes do dado.
-- A camada altera apenas valores de texto do JSON e preserva o resto byte a byte.
+- A camada altera textos, chaves e números do JSON que contenham dados pessoais e preserva o resto byte a byte. (Ampliado na revisão: ver o ADR 0003.)
 - Respostas em streaming passam sem reversão, com os marcadores visíveis.
 - O comando recebe a chave por variável de ambiente, nunca por argumento.
 
@@ -57,3 +57,5 @@ Testes observam comportamento em três pontos: a API pública da biblioteca, a e
 ## Further Notes
 
 A licença e o endereço definitivo do módulo dependem do dono do projeto.
+
+Depois da implementação, o código e a documentação principal passaram para o inglês; `README.pt-BR.md` e `docs/pt-BR/` mantêm a versão em português.

@@ -1,52 +1,54 @@
 # Anonimiza
 
-Proteção de textos em português que contêm dados pessoais brasileiros, antes que saiam do controle de quem os detém.
+**English** · [Português](docs/pt-BR/GLOSSARIO.md)
+
+Protection of texts in Portuguese that contain Brazilian personal data, before they leave the control of whoever holds them.
 
 ## Language
 
-**Dado pessoal**:
-Um trecho do texto que identifica ou ajuda a identificar alguém.
-_Avoid_: informação sensível, PII
+**Personal data**:
+A stretch of text that identifies or helps identify someone.
+_Avoid_: sensitive information, PII
 
-**Tipo**:
-A categoria de um dado pessoal, como CPF, e-mail ou nome.
-_Avoid_: classe, entidade
+**Kind**:
+The category of a piece of personal data, such as CPF, e-mail or name.
+_Avoid_: class, entity, type
 
-**Achado**:
-Um trecho que a detecção decidiu tratar como dado pessoal.
-_Avoid_: match, ocorrência
+**Finding**:
+A stretch that detection decided to treat as personal data.
+_Avoid_: match, occurrence
 
-**Marcador**:
-O texto entre colchetes que ocupa o lugar de um dado pessoal.
-_Avoid_: token, placeholder, máscara
+**Marker**:
+The text in brackets that takes the place of personal data.
+_Avoid_: token, placeholder, mask
 
-**Marcador numerado**:
-Marcador que só tem significado dentro da sessão que o criou.
+**Numbered marker**:
+A marker that only has meaning within the session that created it.
 
-**Pseudônimo**:
-Marcador que é sempre o mesmo para o mesmo dado pessoal e a mesma chave, em qualquer sessão.
+**Pseudonym**:
+A marker that is always the same for the same personal data and the same key, in any session.
 _Avoid_: hash
 
-**Chave**:
-O segredo de que dependem os pseudônimos. Quem a tem consegue descobrir dados de formato curto, como CPF, por tentativa.
+**Key**:
+The secret that pseudonyms depend on. Whoever has it can find short data, such as CPF, by trial and error.
 
-**Sessão**:
-A relação entre marcadores e valores originais de uma conversa ou de um usuário.
-_Avoid_: contexto, cofre
+**Session**:
+The relation between markers and original values of a conversation or user.
+_Avoid_: context, vault
 
-**Reverter**:
-Trocar marcadores pelos valores originais que a sessão conhece.
-_Avoid_: desanonimizar, descriptografar
+**Restore**:
+To replace markers with the original values the session knows.
+_Avoid_: deanonymize, decrypt
 
-**Descartar**:
-Fazer a sessão esquecer os valores originais. Marcadores já emitidos deixam de ser reversíveis.
+**Discard**:
+To make the session forget the original values. Markers already issued can no longer be restored.
 
-**Detecção por formato**:
-Reconhecimento de dados que têm forma própria e, em geral, dígito verificador.
+**Format detection**:
+Recognition of data that has a shape of its own and, usually, a check digit.
 
-**Detecção por contexto**:
-Reconhecimento de dados sem forma própria a partir das palavras ao redor. É uma heurística: erra mais que a detecção por formato.
+**Context detection**:
+Optional recognition of additional data, mostly from the surrounding words. It is a heuristic: it is wrong more often than format detection.
 
-**Camada de proteção**:
-O ponto entre a aplicação e um serviço externo em que os pedidos são anonimizados e as respostas, revertidas.
+**Protection layer**:
+The point between the application and an external service where requests are anonymized and responses restored.
 _Avoid_: proxy, gateway

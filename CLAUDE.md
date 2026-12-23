@@ -1,18 +1,22 @@
 # anonimiza
 
-Biblioteca Go sem dependências externas. Código, testes e documentos em português.
-Verificação completa: `go vet ./... && go test -race ./...`
+Go library without external dependencies. Code, tests and main documentation are in English.
+Sample texts, detection vocabulary and marker names are in Portuguese, the language of the texts it protects.
+
+When changing `README.md`, `GLOSSARY.md` or `docs/adr/`, update the Portuguese version too: `README.pt-BR.md` and `docs/pt-BR/`.
+
+Full check: `go vet ./... && go test -race ./...`
 
 ## Agent skills
 
 ### Issue tracker
 
-Arquivos markdown locais em `.scratch/`. See `docs/agents/issue-tracker.md`.
+Local markdown files in `.scratch/`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Nomes padrão das cinco funções de triagem. See `docs/agents/triage-labels.md`.
+Default names for the five triage roles. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` e `docs/adr/` na raiz. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
