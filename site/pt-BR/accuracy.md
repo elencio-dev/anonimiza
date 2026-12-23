@@ -14,7 +14,11 @@ A maior parte dos dados desses textos, como nomes, endereços e documentos, só 
 
 ### Conversas informais são mais difíceis
 
-Em 73 conversas inventadas para fazer a detecção falhar, a detecção por contexto trocou por inteiro só 50,8% dos dados. Essas falhas foram usadas para melhorá-la, e agora ela chega a 79,4% (50 de 63), com precisão de 90,9%. Como as melhorias vieram desses mesmos textos, espere menos em conversas novas. O que ainda falha: nomes desconhecidos sem nenhuma pista, sobrenomes sozinhos e a maioria dos prenomes em minúsculas. Veja o [estudo](https://github.com/elencio-dev/anonimiza/blob/main/docs/research/informal-names-failures.md), em inglês.
+Em 82 conversas inventadas do dia a dia, com 110 dados, a detecção por contexto troca por inteiro 83,6% dos dados (92 de 110) e 83 dos 100 nomes, com precisão de 95,8%. Antes das melhorias para esse tipo de texto, trocava 71,8%. Essas conversas não foram usadas para melhorá-la, mas vêm de um modelo de IA que tinha lido as regras antigas. Com essa quantidade, a cobertura real pode estar entre 76% e 89%.
+
+As melhorias vieram de outras 73 conversas, escritas para fazer a detecção falhar. Nelas, a cobertura foi de 50,8% para 79,4% (50 de 63).
+
+O que ainda falha: nomes desconhecidos sem nenhuma pista, sobrenomes sozinhos e a maioria dos prenomes em minúsculas. Veja o [estudo](https://github.com/elencio-dev/anonimiza/blob/main/docs/research/informal-names-failures.md), em inglês.
 
 ## Meça nos seus textos
 

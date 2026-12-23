@@ -38,7 +38,7 @@ Relate vulnerabilidades [em particular](SEGURANCA.md), e não em uma issue.
 
 ### Mudar a detecção
 
-`testdata/corpus/dev.txt` tem os exemplos para trabalhar: acrescente os seus ali, com os dados marcados como `{{NOME:Zuleica Prado}}`. Não use `test.txt` para ajustar nada: ele existe para mostrar se uma melhoria também vale para textos que ninguém olhou. Veja os totais antes e depois com:
+`testdata/corpus/dev.txt` tem os exemplos para trabalhar: acrescente os seus ali, com os dados marcados como `{{NOME:Zuleica Prado}}`. Não use `test.txt` nem `informal-held-out.txt` para ajustar nada: eles existem para mostrar se uma melhoria também vale para textos que ninguém olhou. Veja os totais antes e depois com:
 
 ```sh
 go test -run Corpus -v .

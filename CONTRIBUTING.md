@@ -38,7 +38,7 @@ You need Go 1.21 or newer. For anything larger than a fix, open an issue first, 
 
 ### Changing detection
 
-`testdata/corpus/dev.txt` has the examples to work with: add yours there, with the data marked as `{{NOME:Zuleica Prado}}`. Do not use `test.txt` to tune anything: it exists to show whether an improvement also holds for texts nobody looked at. See the totals before and after with:
+`testdata/corpus/dev.txt` has the examples to work with: add yours there, with the data marked as `{{NOME:Zuleica Prado}}`. Do not use `test.txt` or `informal-held-out.txt` to tune anything: they exist to show whether an improvement also holds for texts nobody looked at. See the totals before and after with:
 
 ```sh
 go test -run Corpus -v .

@@ -7,7 +7,7 @@ When changing `README.md`, `GLOSSARY.md`, `CONTRIBUTING.md`, `SECURITY.md` or `d
 The detailed documentation is the website, in `site/en/` and `site/pt-BR/`, with the same file names. The README only has the essentials.
 Build it with `pip install -r site/requirements.txt` in a virtual environment and `.github/site.sh <directory>`.
 
-Detection: tune it with `testdata/corpus/dev.txt` only. Never look at the mistakes in `test.txt`, just at its totals.
+Detection: tune it with `testdata/corpus/dev.txt` only. Never look at the mistakes in `test.txt` and `informal-held-out.txt`, just at their totals.
 
 Full check: `go vet ./... && go test -race ./...`
 

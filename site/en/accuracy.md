@@ -14,7 +14,11 @@ Most of the data in these texts, such as names, addresses and documents, is only
 
 ### Informal conversations are harder
 
-In 73 made-up chats, written to make detection fail, context detection fully replaced only 50.8% of the data. Those failures were then used to improve it, and it now reaches 79.4% (50 of 63), with a precision of 90.9%. Since the improvements came from these same texts, expect less in new conversations. What still fails: unknown names without a clue, surnames alone, and most first names in lower case. See the [study](https://github.com/elencio-dev/anonimiza/blob/main/docs/research/informal-names-failures.md).
+In 82 made-up everyday conversations, with 110 pieces of data, context detection fully replaces 83.6% of the data (92 of 110) and 83 of the 100 names, with a precision of 95.8%. Before the improvements for this kind of text, it replaced 71.8%. These conversations were not used to improve it, but they come from an AI model that had read the earlier rules. With this many, recall could be anywhere from 76% to 89%.
+
+The improvements came from another 73 chats, written to make detection fail. In those, it went from 50.8% to 79.4% (50 of 63).
+
+What still fails: unknown names without a clue, surnames alone, and most first names in lower case. See the [study](https://github.com/elencio-dev/anonimiza/blob/main/docs/research/informal-names-failures.md).
 
 ## Measure it on your texts
 
